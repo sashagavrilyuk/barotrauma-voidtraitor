@@ -921,7 +921,7 @@ Alcoholic Beverage |Increase Psychosis Resistance</entitydescription.he-beer>
     <!--Patch 10-->
     <entityname.he-hydroponicplanter>Гидропонная грядка</entityname.he-hydroponicplanter>
     <!--Patch 10-->
-    <entitydescription.he-hydroponicplanter>Обеспечивает идеальные условия для подводных растений Европы. Даёт урожай каждые 15 минут. Требует питание.</entitydescription.he-hydroponicplanter>
+    <entitydescription.he-hydroponicplanter>Замкнутая система, обеспечивающая идеальные условия для подводных растений Европы. Даёт урожай каждые 15 минут. Требует питание для регулировки солёной воды и подачи удобрений.</entitydescription.he-hydroponicplanter>
     <!--Patch 10-->
     <entityname.he-cafeteriacart>Сервировочная тележка</entityname.he-cafeteriacart>
     <!--Patch 10-->
@@ -1481,7 +1481,7 @@ Alcoholic Beverage |Increase Psychosis Resistance</entitydescription.he-beer>
     <afflictionname.he-proteinrich>Белковая диета</afflictionname.he-proteinrich>
     <afflictiondescription.he-proteinrich>Наращивайте массу! Вы бьёте сильнее и чувствуете уверенность с оружием.</afflictiondescription.he-proteinrich>
     <afflictionname.he-vitaminrich>Витаминная диета</afflictionname.he-vitaminrich>
-    <afflictiondescription.he-vitaminrich>Стимулирует эритроциты. Вы дольше задерживаете дыхание и меньше кровоточите.</afflictiondescription.he-vitaminrich>
+    <afflictiondescription.he-vitaminrich>Стимулирует выработку эритроцитов. Вы дольше задерживаете дыхание и быстрее востанавливаетесь от кровопотерь.</afflictiondescription.he-vitaminrich>
     <afflictionname.he-sugarrich>Сахарная диета</afflictionname.he-sugarrich>
     <afflictiondescription.he-sugarrich>Прилив сахара помогает сосредоточиться. Вы быстрее учитесь, улучшается настроение и снимается усталость. </afflictiondescription.he-sugarrich>
     <afflictionname.he-fiberrich>Клетчаточная диета</afflictionname.he-fiberrich>
@@ -1491,13 +1491,13 @@ Alcoholic Beverage |Increase Psychosis Resistance</entitydescription.he-beer>
     <afflictionname.he-tobaccoaddiction>Табачная зависимость</afflictionname.he-tobaccoaddiction>
     <afflictiondescription.he-tobaccoaddiction>Это вредно для лёгких. Вы чувствуете одышку.</afflictiondescription.he-tobaccoaddiction>
     <afflictionname.caffeinated>Под кофеином</afflictionname.caffeinated>
-    <afflictiondescription.caffeinated>Вы чувствуете себя менее уставшими и немного быстрее.</afflictiondescription.caffeinated>
+    <afflictiondescription.caffeinated>Вы чувствуете себя бодрее и немного быстрее.</afflictiondescription.caffeinated>
     <afflictionname.he-chewinggumbuff>Полны жвачки</afflictionname.he-chewinggumbuff>
     <afflictiondescription.he-chewinggumbuff>Голод беспокоит меньше, но Вы чувствуете, как скручивает кишечник.</afflictiondescription.he-chewinggumbuff>
     <afflictionname.worminfection>Паразитические черви</afflictionname.worminfection>
     <afflictiondescription.worminfection>Вы съели плохую еду и чувствуете, как черви шевелятся в желудке. Лечитесь антибиотиками.</afflictiondescription.worminfection>
     <afflictionname.tapeworminfection>Ленточный червь</afflictionname.tapeworminfection>
-    <afflictiondescription.tapeworminfection>Очень голодный ленточный червь поселился в кишках и делает вас более прожорливым. Лечитесь антибиотиками.</afflictiondescription.tapeworminfection>
+    <afflictiondescription.tapeworminfection>Очень голодный ленточный червь поселился в кишках, Вы стали прожорливее. Лечитесь антибиотиками.</afflictiondescription.tapeworminfection>
     <!-- Fabrication tags -->
     <fabricationheader.sugary>Сладкий ингредиент.</fabricationheader.sugary>
     <fabricationdescription.sugary>Любой ингредиент со сладким вкусом.</fabricationdescription.sugary>
@@ -1958,7 +1958,7 @@ Alcoholic Beverage |Increase Psychosis Resistance</entitydescription.he-beer>
     <entityname.he-brewteaitem>Заварить чайник</entityname.he-brewteaitem>
     <entitydescription.he-brewteaitem>Начните заваривать то, что у вас в чайнике. Выключите плиту, как только он засвистит.</entitydescription.he-brewteaitem>
     <entityname.he-prostheticspatula>Котлето-Переворачиватель-3000</entityname.he-prostheticspatula>
-    <entitydescription.he-prostheticspatula>Протезная лопатка с неограниченным диапазоном движений на 360°, значительно улучшающая способность пользователя переворачивать бургеры. Не рекомендуется заниматься техобслуживанием с помощью руки-лопатки.</entitydescription.he-prostheticspatula>
+    <entitydescription.he-prostheticspatula>Протезная лопатка с неограниченным диапазоном движений на 360°, значительно улучшающая способность пользователя переворачивать котлеты. Не рекомендуется заниматься техобслуживанием или драться с помощью руки-лопатки.</entitydescription.he-prostheticspatula>
     <entityname.he-thalameat>Таламясо</entityname.he-thalameat>
     <entitydescription.he-thalameat>Пульсирующий кусок ещё живой печени Таламуса. Может его можно... приготовить?</entitydescription.he-thalameat>
     <entityname.he-thalamisalami>Талами Салями</entityname.he-thalamisalami>
@@ -1966,9 +1966,9 @@ Alcoholic Beverage |Increase Psychosis Resistance</entitydescription.he-beer>
     <entityname.he-eggplant>Яйцефлора</entityname.he-eggplant>
     <entitydescription.he-eggplant>Странное паразитическое растение, которое заражает яйцекладущих существ, заменяя их эмбрионы яйцевидным плодом. Затем заражённое существо откладывает плод среди своих яиц, после чего он лопается, и цикл повторяется. Но для голодного европейца это ингредиент, как и любой другой...</entitydescription.he-eggplant>
     <entityname.he-jotatobush>Куст юпитофеля</entityname.he-jotatobush>
-    <entitydescription.he-jotatobush>Вид растений, спасший Землю столетия назад, добрался до Европы, но не остался неизменным под воздействием излучения Юпитера. </entitydescription.he-jotatobush>
+    <entitydescription.he-jotatobush>Дикий куст юпитофеля. Растёт только в глубинах Европы.</entitydescription.he-jotatobush>
     <entityname.he-jotato>Юпитофель</entityname.he-jotato>
-    <entitydescription.he-jotato>Вид растений, спасший Землю столетия назад, добрался до Европы, но не остался неизменным под воздействием излучения Юпитера. </entitydescription.he-jotato>
+    <entitydescription.he-jotato>Культура, спасшая Землю столетия назад, добралась до Европы, но юпитерианская радиация сделала её культивирование невозможным. </entitydescription.he-jotato>
     <entityname.he-potgulashsoup>Кастрюля гуляша</entityname.he-potgulashsoup>
     <entitydescription.he-potgulashsoup>Тушёные потроха и овощи с щедрой дозой специй. Гуляш несколько непопулярен в крупных колониях, поскольку его часто связывают с редкими сезонами охоты и рационированием.</entitydescription.he-potgulashsoup>
     <entityname.he-gulashsoup>Гуляш</entityname.he-gulashsoup>

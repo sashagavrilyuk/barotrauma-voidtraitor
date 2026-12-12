@@ -1,11 +1,14 @@
+-- VoidTraitorPackBuilder bundled autorun guard
+local __vtpackBundledAutorun = "NTCS Nanite Integration/Lua/Autorun/init.lua"
+if rawget(_G, "__VTPACK_BUNDLED_AUTORUN") ~= __vtpackBundledAutorun then return end
 
 NTCS_Nanite = {} -- Neurotrauma Nanite Integration
 NTCS_Nanite.Name="Nanite Integration"
-NTCS_Nanite.Version = "2.1.5"
-NTCS_Nanite.VersionNum = 02001005
+NTCS_Nanite.Version = "2.1.8"
+NTCS_Nanite.VersionNum = 02001080
 NTCS_Nanite.MinNTVersion = "2.0.0"
 NTCS_Nanite.MinNTVersionNum = 02000000
-NTCS_Nanite.Path = table.pack(...)[1] .. "/NTCS Nanite Integration"
+NTCS_Nanite.Path = table.pack(...)[1]
 
 dofile(NTCS_Nanite.Path.."/Lua/Library/NeurotraumaLib.lua")
 NTCS.Info.RegisterAddon(NTCS_Nanite)

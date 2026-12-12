@@ -3,7 +3,7 @@
   <Items>
     <!-- OVERRIDES -->
     <!-- MAKE ITEM EDIBLE -->
-    <Item name="Protein Bar" identifier="proteinbar" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item name="Protein Bar" identifier="proteinbar" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="wreckmedcab,abandonedmedcab" spawnprobability="0.04" />
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.04" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.08" />
@@ -55,7 +55,7 @@
     </Item>
     <!-- END OF OVERRIDES -->
     <!-- MISC FOOD -->
-    <Item name="Protein Algae Cake" identifier="he-proteinalgaecake" health="16" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item name="Protein Algae Cake" identifier="he-proteinalgaecake" health="16" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="wreckmedcab,abandonedmedcab" spawnprobability="0.04" />
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.04" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.08" />
@@ -107,7 +107,7 @@
       <AiTarget sightrange="1000" static="true" />
     </Item>
     <!-- CHIPS -->
-    <Item name="Bag of Pomegrenade Chips" identifier="he-chips1" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="Dried pomegrenade chips. A popular little snack to watch the annual 'DUNWICE FACE-OFF' to." Tags="smallitem,fooditem,fingerfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
+    <Item name="Bag of Pomegrenade Chips" identifier="he-chips1" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="Dried pomegrenade chips. A popular little snack to watch the annual 'DUNWICE FACE-OFF' to." Tags="smallitem,fooditem,basicfooditem,fingerfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.04" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.08" />
       <PreferredContainer primary="table" secondary="kitchen,crewcab" />
@@ -193,7 +193,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item name="Bag of Jotato Chips" identifier="he-chips2" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="Dried mutated pomegrenade chips. A popular little snack. It is said to speed up the healing of burns a bit." Tags="smallitem,fooditem,fingerfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
+    <Item name="Bag of Jotato Chips" identifier="he-chips2" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="Dried mutated pomegrenade chips. A popular little snack. It is said to speed up the healing of burns a bit." Tags="smallitem,fooditem,basicfooditem,fingerfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.04" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.08" />
       <PreferredContainer primary="table" secondary="kitchen,crewcab" />
@@ -280,7 +280,7 @@
       <AiTarget sightrange="1000" static="true" />
     </Item>
     <!-- BREAD -->
-    <Item hideinmenus="false" name="Bread" identifier="he-bread" health="16" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Bread" identifier="he-bread" health="16" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.02" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
       <PreferredContainer primary="kitchen" secondary="table,crewcab" />
@@ -323,7 +323,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item hideinmenus="false" name="Burger Buns" identifier="he-burgerbun" health="8" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Burger Buns" identifier="he-burgerbun" health="8" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.02" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
       <PreferredContainer primary="kitchen" secondary="table,crewcab" />
@@ -364,7 +364,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item hideinmenus="false" name="Hotdog Bun" identifier="he-hotdogbun" health="8" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Hotdog Bun" identifier="he-hotdogbun" health="8" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.02" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
       <PreferredContainer primary="kitchen" secondary="table,crewcab" />
@@ -405,7 +405,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item hideinmenus="false" name="Bread Slices" identifier="he-breadslices" health="8" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="Two slices of bread. Great for making sandwiches!" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Bread Slices" identifier="he-breadslices" health="8" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="Two slices of bread. Great for making sandwiches!" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.02" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
       <PreferredContainer primary="kitchen" secondary="table,crewcab" />
@@ -450,7 +450,7 @@
     </Item>
     <!-- MEAT -->
     <!-- EASY | NO TYPE | NO BUFFS -->
-    <Item name="Pile of Raw Jerky" identifier="he-rawjerky" category="Misc" subcategory="Ingredients" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="he-coolercrate" description="" Tags="smallitem,meat,ingredient,canspoil,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_soft" isshootable="true" requireaimtouse="true">
+    <Item name="Pile of Raw Jerky" identifier="he-rawjerky" category="Misc" subcategory="Ingredients" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="he-coolercrate" description="" Tags="smallitem,meat,ingredient,canspoil,petfood1,petfood2,petfood3" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_soft" isshootable="true" requireaimtouse="true">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="1" spawnprobability="0.0" />
       <PreferredContainer primary="refrigerator" secondary="refrigeratedcontainer" />
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="379,322,51,11" depth="0.6" origin="0.5,0.5" />
@@ -496,7 +496,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="True" />
     </Item>
-    <Item hideinmenus="false" name="Jerky" identifier="he-cookedjerky" health="10" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Jerky" identifier="he-cookedjerky" health="10" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer secondary="abandonedcrewcab" minamount="0" maxamount="3" spawnprobability="0.05" />
       <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.05" />
       <PreferredContainer primary="table" secondary="kitchen,crewcab" />
@@ -556,7 +556,7 @@
       <AiTarget sightrange="1000" static="true" />
     </Item>
     <!-- MRE -->
-    <Item name="MRE - Packet" identifier="he-mrepacket" category="Misc" subcategory="Food" maxstacksize="2" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" impacttolerance="5.5" canflipx="false">
+    <Item name="MRE - Packet" identifier="he-mrepacket" category="Misc" subcategory="Food" maxstacksize="2" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,foodpack" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" impacttolerance="5.5" canflipx="false">
       <PreferredContainer secondary="wreckmedcab,abandonedmedcab,abandonedcrewcab" spawnprobability="0.02" />
       <PreferredContainer secondary="crewcab" spawnprobability="0.04" />
       <PreferredContainer primary="kitchen" secondary="crewcab" />
@@ -601,7 +601,7 @@
         </Button>
       </CustomInterface>
     </Item>
-    <Item name="MRE - Dehydrated Ration" identifier="he-mreration" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,dehydrated" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+    <Item name="MRE - Dehydrated Ration" identifier="he-mreration" health="11" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,dehydrated" useinhealthinterface="true" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
       <PreferredContainer primary="table" secondary="kitchen,crewcab" />
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="48,165,28,41" depth="0.6" origin="0.5,0.5" />
       <BrokenSprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="77,168,31,38" depth="0.6" maxcondition="99" fadein="false" />
@@ -679,7 +679,7 @@
       <AiTarget sightrange="1000" static="true" />
     </Item>
     <!-- Fast Food Menus -->
-    <Item name="Meal of Madness" identifier="he-madnessmeal" category="Misc" subcategory="Food" maxstacksize="1" cargocontaineridentifier="metalcrate" description="Content: 1x Crawler Burger | 8x Crawler Nuggets | 1x Can of Couwola Cola | 1x Random Toy" Tags="ingredient,fooditem" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="true" requireaimtouse="true" canflipx="false">
+    <Item name="Meal of Madness" identifier="he-madnessmeal" category="Misc" subcategory="Food" maxstacksize="1" cargocontaineridentifier="metalcrate" description="Content: 1x Crawler Burger | 8x Crawler Nuggets | 1x Can of Couwola Cola | 1x Random Toy" Tags="mediumitem,foodpack" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="true" requireaimtouse="true" canflipx="false">
       <PreferredContainer primary="table" secondary="crewcab,kitchen" />
       <Fabricate suitablefabricators="cafeteria" requiredtime="10" requiredmoney="135" fabricationlimitmin="2" fabricationlimitmax="5" />
       <Deconstruct time="1" requireddeconstructor="deconstructor" />
@@ -708,7 +708,7 @@
         </Button>
       </CustomInterface>
     </Item>
-    <Item name="Pack of Nuggets" identifier="he-nuggetpack" category="Misc" subcategory="Food" maxstacksize="1" cargocontaineridentifier="metalcrate" description="A pack of 8x nuggets." Tags="smallitem,ingredient,fooditem" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="true" requireaimtouse="true" canflipx="false">
+    <Item name="Pack of Nuggets" identifier="he-nuggetpack" category="Misc" subcategory="Food" maxstacksize="1" cargocontaineridentifier="metalcrate" description="A pack of 8x nuggets." Tags="smallitem,ingredient,fooditem,basicfooditem" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="true" requireaimtouse="true" canflipx="false">
       <PreferredContainer primary="table" secondary="crewcab,kitchen" />
       <Fabricate suitablefabricators="cafeteria" requiredtime="10" requiredmoney="40" fabricationlimitmin="0" fabricationlimitmax="8" />
       <Deconstruct time="1" requireddeconstructor="deconstructor" />
@@ -728,7 +728,7 @@
         </Button>
       </CustomInterface>
     </Item>
-    <Item hideinmenus="false" name="Sauerkraut" identifier="he-sauerkraut" variantof="he-poisoneffectpreset_fork" health="20" category="Misc" subcategory="Food - Crawler" maxstacksize="1" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,forkfood,foodplate,gourmetfood,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_bottle_glass" isshootable="false" requireaimtouse="false">
+    <Item hideinmenus="false" name="Sauerkraut" identifier="he-sauerkraut" variantof="he-poisoneffectpreset_fork" health="20" category="Misc" subcategory="Food - Crawler" maxstacksize="1" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,forkfood,foodplate,gourmetfood,luxuryfood,petfood1,petfood2,petfood3" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_bottle_glass" isshootable="false" requireaimtouse="false">
       <PreferredContainer primary="table" secondary="kitchen,crewcab" />
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="582,60,68,29" depth="0.6" origin="0.5,0.5" />
       <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="582,60,68,29" depth="0.525" origin="0.5,0.65" />
@@ -791,7 +791,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item name="Can of Special Alien Meat" identifier="he-spam" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,cannedfood" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="11" canflipx="false">
+    <Item name="Can of Special Alien Meat" identifier="he-spam" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,cannedfood,basicfooditem" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="11" canflipx="false">
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="96,10,51,21" depth="0.6" origin="0.5,0.5" />
       <BrokenSprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="150,0,51,31" depth="0.6" origin="0.5,0.67" maxcondition="99" />
       <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="96,10,51,21" depth="0.525" origin="0.5,0.78" />
@@ -821,7 +821,7 @@
       </Holdable>
     </Item>
     <!-- different item to resolve spam bugs, it was impossible to check if the can was opened AND if the human was using fork on the same SE -->
-    <Item identifier="he-spamopened" nameidentifier="he-spam" descriptionidentifier="he-spam" category="Misc" subcategory="Food" maxstacksize="1" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" Tags="smallitem,cannedfood" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="11" canflipx="false" hideinmenus="true">
+    <Item identifier="he-spamopened" nameidentifier="he-spam" descriptionidentifier="he-spam" category="Misc" subcategory="Food" maxstacksize="1" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" Tags="smallitem,cannedfood,basicfooditem" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="11" canflipx="false" hideinmenus="true">
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="96,10,51,21" depth="0.6" origin="0.5,0.5" />
       <BrokenSprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="150,0,51,31" depth="0.6" origin="0.5,0.67" maxcondition="99" />
       <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="96,10,51,21" depth="0.525" origin="0.5,0.78" />
@@ -921,7 +921,7 @@
       </Holdable>
     </Item>
     <!-- Thalamus meat -->
-    <Item hideinmenus="false" name="Thalameat" identifier="he-thalameat" health="10" category="Misc" subcategory="Misc" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
+    <Item hideinmenus="false" name="Thalameat" identifier="he-thalameat" health="10" category="Misc" subcategory="Misc" maxstacksize="8" maxstacksizecharacterinventory="8" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,petfood1,petfood2,petfood3" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_soft" isshootable="True" requireaimtouse="True">
       <PreferredContainer primary="kitchen" />
       <PreferredContainer secondary="storageorgan" minamount="1" maxamount="2" spawnprobability="0.8" />
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="154,192,49,20" depth="0.6" origin="0.5,0.5" />
@@ -946,7 +946,7 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
-    <Item name="Thalami Salami" identifier="he-thalamisalami" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,petfood1,petfood2,petfood3,monsterfood" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="10" canflipx="false">
+    <Item name="Thalami Salami" identifier="he-thalamisalami" category="Misc" subcategory="Food" maxstacksize="32" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,petfood1,petfood2,petfood3" scale="0.5" impactsoundtag="impact_aluminiumcan_full" impacttolerance="5.5" useinhealthinterface="false" requireaimtouse="true" isshootable="True" health="10" canflipx="false">
       <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="153,217,49,20" depth="0.6" origin="0.5,0.5" />
       <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Misc/Misc.png" sourcerect="153,217,49,20" depth="0.525" origin="0.5,0.78" />
       <Body width="30" radius="10" density="11" />
@@ -982,84 +982,84 @@
       </Holdable>
       <AiTarget sightrange="1000" static="true" />
     </Item>
+    <!-- pierogi (raw)  -->
+    <Item name="Raw pierogi" identifier="he-pierogiraw" category="Misc" subcategory="Food" maxstacksize="4" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,allowinfryer,petfood1,petfood2,petfood3" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
+      <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
+      <PreferredContainer primary="kitchen" secondary="table,crewcab" />
+      <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="190,138,30,27" depth="0.6" origin="0.5,0.5" />
+      <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="204,72,24,29" depth="0.525" origin="0.5,0.05" />
+      <Fabricate suitablefabricators="cuttingboard" requiredtime="15" requiresrecipe="false" amount="3">
+        <RequiredSkill identifier="cooking" level="15" />
+        <RequiredItem identifier="he-rawoffal" amount="3" />
+        <RequiredItem identifier="he-jotato" amount="3" />
+        <RequiredItem identifier="he-molochcheeseslice" amount="1" />
+        <RequiredItem identifier="he-dough" mincondition="0.25" UseCondition="true" />
+      </Fabricate>
+      <Deconstruct time="1" requireddeconstructor="deconstructor" />
+      <Body width="24" height="29" density="10" />
+      <!-- ItemComponent hosts the effects for frying the item -->
+      <ItemComponent canbeselected="false" canbepicked="false" allowingameediting="false">
+        <ActiveConditional HasStatusTag="eq activefryer" targetcontainer="true" />
+        <!-- MaxValueLength is used to track the time spent in the fryer. It is increased by 1 every second the item is in a container with the "activefryer" status tag -->
+        <StatusEffect type="OnActive" target="This" MaxValueLength="1" interval="1" disabledeltatime="true" />
+        <!-- Reset the MaxValueLength when the item is no longer contained in a container with the "activefryer" status tag -->
+        <StatusEffect type="OnActive" target="This" MaxValueLength="0" setvalue="true" disabledeltatime="true">
+          <Conditional HasStatusTag="neq activefryer" targetcontainer="true" />
+        </StatusEffect>
+        <!-- Check every second if the MaxValueLength reached or exceeded a value of 45, then remove the item and spawn the fried version in its place -->
+        <StatusEffect type="OnActive" target="This" interval="1" disabledeltatime="true">
+          <Conditional MaxValueLength="gte 45" />
+          <Remove />
+          <SpawnItem identifier="he-pierogifried" spawnposition="SameInventory" spawnifcantbecontained="true" SpawnIfInventoryFull="true" count="1" />
+        </StatusEffect>
+      </ItemComponent>
+      <!-- MemoryComponent hosts the MaxValueLength attribute which we use to track the time by adjusting its value via StatusEffects each second -->
+      <MemoryComponent canbepicked="false" canbeselected="false" allowingameediting="false" drawhudwhenequipped="false" string="" MaxValueLength="0" />
+      <Holdable DisableWhenRangedWeaponEquipped="true" canbepicked="true" canBeCombined="false" removeOnCombined="false" slots="Any,RightHand,LeftHand" aimable="false" handle1="5,-5" msg="ItemMsgPickUpSelect" />
+    </Item>
+    <!-- pierogi Tempura (fried)  -->
+    <Item hideinmenus="false" name="Pierogi" identifier="he-pierogifried" variantof="he-poisoneffectpreset_regular" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,basicfooditem,fingerfood,allowinfryer,petfood1,petfood2,petfood3" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True" health="10">
+      <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
+      <PreferredContainer primary="table" secondary="kitchen,crewcab" />
+      <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="222,138,28,27" depth="0.6" origin="0.5,0.5" />
+      <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="204,112,29,24" depth="0.525" origin="0.5,0.05" />
+      <Deconstruct time="1" requireddeconstructor="deconstructor" />
+      <Body width="78" radius="15" density="11" />
+      <SuitableTreatment type="hungerDISABLEDFORNOW" suitability="20" />
+      <Holdable DisableWhenRangedWeaponEquipped="true" canbepicked="true" canBeCombined="false" removeOnCombined="false" slots="Any,RightHand,LeftHand" aimpos="20,18" holdangle="270" holdpos="36,20" handle1="5,-5" aimangle="0" aimable="false" swingwhenaiming="true" swingamount="10,6" swingspeed="0.2" msg="ItemMsgPickUpSelect">
+        <!-- EVERYTHING RELATED TO POISONING FOOD IS HANDLED VIA THE POISON EFFECT PRESET ITEMS DEFINED IN - variantof="" AND THEIR CODE IS LOCATED IN - "/Content/Items/#Presets/#ItemPresets.xml" -->
+        <!--////////// BOT EATING \\\\\\\\\\-->
+        <!-- Bots "eat" by holding the food in their hands -->
+        <StatusEffect type="OnActive" target="This,Character" duration="1" condition="-1" stackable="false" comparison="And">
+          <Conditional hunger="gt 1" targetcontainer="true" />
+          <Conditional IsPlayer="false" targetcontainer="true" />
+          <Conditional IsHuman="true" targetcontainer="true" />
+          <Affliction identifier="he-fatrich" amount="35.0" />
+          <Affliction identifier="ate_friedfood" amount="1" />
+          <Affliction identifier="he-stuffed" amount="1.5" />
+          <ReduceAffliction type="hunger" amount="1.5" />
+          <Affliction identifier="spill" amount="1000" probability="0.0005" />
+          <Sound file="%ModDir%/Hungry Europans/Content/Sounds/Items/Food/EatingCrunchy.ogg" loop="True" range="200" volume="5.0" />
+        </StatusEffect>
+        <!--////////// REGULAR EATING \\\\\\\\\\-->
+        <StatusEffect type="OnUse" target="This" Condition="-1">
+          <Conditional InWater="false" />
+        </StatusEffect>
+        <StatusEffect type="OnUse" target="Character" comparison="And">
+          <Conditional InWater="false" />
+          <Affliction identifier="he-fatrich" amount="35.0" />
+          <Affliction identifier="ate_friedfood" amount="1" />
+          <Affliction identifier="he-stuffed" amount="1.5" />
+          <ReduceAffliction type="hunger" amount="1.5" />
+          <Affliction identifier="spill" amount="1000" probability="0.0005" />
+          <Sound file="%ModDir%/Hungry Europans/Content/Sounds/Items/Food/EatingCrunchy.ogg" loop="True" range="200" volume="5.0" />
+          <ParticleEmitter particle="smallwhitechunks" particlespersecond="2" scalemin="0.15" scalemax="0.2" distancemin="0" distancemax="5" anglemin="200" anglemax="340" velocitymin="10" velocitymax="15" copyentityangle="true" colormultiplier="255,220,50,255" />
+        </StatusEffect>
+        <StatusEffect type="OnBroken" target="This">
+          <Remove />
+        </StatusEffect>
+      </Holdable>
+      <AiTarget sightrange="1000" static="true" />
+    </Item>
   </Items>
-  <!-- pierogi (raw)  -->
-  <Item name="Raw pierogi" identifier="he-pierogiraw" category="Misc" subcategory="Food" maxstacksize="4" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,allowinfryer,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True">
-    <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
-    <PreferredContainer primary="kitchen" secondary="table,crewcab" />
-    <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="190,138,30,27" depth="0.6" origin="0.5,0.5" />
-    <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="204,72,24,29" depth="0.525" origin="0.5,0.05" />
-    <Fabricate suitablefabricators="cuttingboard" requiredtime="15" requiresrecipe="false" amount="3">
-      <RequiredSkill identifier="cooking" level="15" />
-      <RequiredItem identifier="he-rawoffal" amount="3" />
-      <RequiredItem identifier="he-jotato" amount="3" />
-      <RequiredItem identifier="he-molochcheeseslice" amount="1" />
-      <RequiredItem identifier="he-dough" mincondition="0.25" UseCondition="true" />
-    </Fabricate>
-    <Deconstruct time="1" requireddeconstructor="deconstructor" />
-    <Body width="24" height="29" density="10" />
-    <!-- ItemComponent hosts the effects for frying the item -->
-    <ItemComponent canbeselected="false" canbepicked="false" allowingameediting="false">
-      <ActiveConditional HasStatusTag="eq activefryer" targetcontainer="true" />
-      <!-- MaxValueLength is used to track the time spent in the fryer. It is increased by 1 every second the item is in a container with the "activefryer" status tag -->
-      <StatusEffect type="OnActive" target="This" MaxValueLength="1" interval="1" disabledeltatime="true" />
-      <!-- Reset the MaxValueLength when the item is no longer contained in a container with the "activefryer" status tag -->
-      <StatusEffect type="OnActive" target="This" MaxValueLength="0" setvalue="true" disabledeltatime="true">
-        <Conditional HasStatusTag="neq activefryer" targetcontainer="true" />
-      </StatusEffect>
-      <!-- Check every second if the MaxValueLength reached or exceeded a value of 45, then remove the item and spawn the fried version in its place -->
-      <StatusEffect type="OnActive" target="This" interval="1" disabledeltatime="true">
-        <Conditional MaxValueLength="gte 45" />
-        <Remove />
-        <SpawnItem identifier="he-pierogifried" spawnposition="SameInventory" spawnifcantbecontained="true" SpawnIfInventoryFull="true" count="1" />
-      </StatusEffect>
-    </ItemComponent>
-    <!-- MemoryComponent hosts the MaxValueLength attribute which we use to track the time by adjusting its value via StatusEffects each second -->
-    <MemoryComponent canbepicked="false" canbeselected="false" allowingameediting="false" drawhudwhenequipped="false" string="" MaxValueLength="0" />
-    <Holdable DisableWhenRangedWeaponEquipped="true" canbepicked="true" canBeCombined="false" removeOnCombined="false" slots="Any,RightHand,LeftHand" aimable="false" handle1="5,-5" msg="ItemMsgPickUpSelect" />
-  </Item>
-  <!-- pierogi Tempura (fried)  -->
-  <Item hideinmenus="false" name="Pierogi" identifier="he-pierogifried" variantof="he-poisoneffectpreset_regular" category="Misc" subcategory="Food" maxstacksize="8" maxstacksizecharacterinventory="1" cargocontaineridentifier="metalcrate" description="" Tags="smallitem,fooditem,fingerfood,allowinfryer,petfood1,petfood2,petfood3,monsterfood" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_softitem" isshootable="True" requireaimtouse="True" health="10">
-    <PreferredContainer secondary="crewcab" amount="1" spawnprobability="0.0" notcampaign="True" />
-    <PreferredContainer primary="table" secondary="kitchen,crewcab" />
-    <Sprite texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="222,138,28,27" depth="0.6" origin="0.5,0.5" />
-    <ContainedSprite allowedcontainertags="table" texture="%ModDir%/Hungry Europans/Content/Items/Food/FoodAndMeat.png" sourcerect="204,112,29,24" depth="0.525" origin="0.5,0.05" />
-    <Deconstruct time="1" requireddeconstructor="deconstructor" />
-    <Body width="78" radius="15" density="11" />
-    <SuitableTreatment type="hungerDISABLEDFORNOW" suitability="20" />
-    <Holdable DisableWhenRangedWeaponEquipped="true" canbepicked="true" canBeCombined="false" removeOnCombined="false" slots="Any,RightHand,LeftHand" aimpos="20,18" holdangle="270" holdpos="36,20" handle1="5,-5" aimangle="0" aimable="false" swingwhenaiming="true" swingamount="10,6" swingspeed="0.2" msg="ItemMsgPickUpSelect">
-      <!-- EVERYTHING RELATED TO POISONING FOOD IS HANDLED VIA THE POISON EFFECT PRESET ITEMS DEFINED IN - variantof="" AND THEIR CODE IS LOCATED IN - "/Content/Items/#Presets/#ItemPresets.xml" -->
-      <!--////////// BOT EATING \\\\\\\\\\-->
-      <!-- Bots "eat" by holding the food in their hands -->
-      <StatusEffect type="OnActive" target="This,Character" duration="1" condition="-1" stackable="false" comparison="And">
-        <Conditional hunger="gt 1" targetcontainer="true" />
-        <Conditional IsPlayer="false" targetcontainer="true" />
-        <Conditional IsHuman="true" targetcontainer="true" />
-        <Affliction identifier="he-fatrich" amount="35.0" />
-        <Affliction identifier="ate_friedfood" amount="1" />
-        <Affliction identifier="he-stuffed" amount="1.5" />
-        <ReduceAffliction type="hunger" amount="1.5" />
-        <Affliction identifier="spill" amount="1000" probability="0.0005" />
-        <Sound file="%ModDir%/Hungry Europans/Content/Sounds/Items/Food/EatingCrunchy.ogg" loop="True" range="200" volume="5.0" />
-      </StatusEffect>
-      <!--////////// REGULAR EATING \\\\\\\\\\-->
-      <StatusEffect type="OnUse" target="This" Condition="-1">
-        <Conditional InWater="false" />
-      </StatusEffect>
-      <StatusEffect type="OnUse" target="Character" comparison="And">
-        <Conditional InWater="false" />
-        <Affliction identifier="he-fatrich" amount="35.0" />
-        <Affliction identifier="ate_friedfood" amount="1" />
-        <Affliction identifier="he-stuffed" amount="1.5" />
-        <ReduceAffliction type="hunger" amount="1.5" />
-        <Affliction identifier="spill" amount="1000" probability="0.0005" />
-        <Sound file="%ModDir%/Hungry Europans/Content/Sounds/Items/Food/EatingCrunchy.ogg" loop="True" range="200" volume="5.0" />
-        <ParticleEmitter particle="smallwhitechunks" particlespersecond="2" scalemin="0.15" scalemax="0.2" distancemin="0" distancemax="5" anglemin="200" anglemax="340" velocitymin="10" velocitymax="15" copyentityangle="true" colormultiplier="255,220,50,255" />
-      </StatusEffect>
-      <StatusEffect type="OnBroken" target="This">
-        <Remove />
-      </StatusEffect>
-    </Holdable>
-    <AiTarget sightrange="1000" static="true" />
-  </Item>
 </Override>

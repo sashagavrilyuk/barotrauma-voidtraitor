@@ -6,7 +6,6 @@ import json
 import os
 import re
 import shutil
-import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -14,10 +13,14 @@ BASE_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = BASE_DIR / "mods.json"
 CUSTOM_DIR = BASE_DIR / "Custom"
 OVERRIDES_DIR = BASE_DIR / "Overrides"
+LOCAL_WORKSHOP_DIR = BASE_DIR / "LocalWorkshop"
 BUILD_DIR = BASE_DIR / "Build"
+BAROTRAUMA_APP_ID = "602960"
 TEXT_EXTENSIONS = {".xml", ".lua", ".json", ".txt", ".cfg"}
 OTHER_MODDIR_PATTERN = re.compile(r"%ModDir:(.+?)%", re.IGNORECASE)
 ANY_MODDIR_PATTERN = re.compile(r"%ModDir(?::.+?)?%", re.IGNORECASE)
+# Встроенные пакеты Barotrauma 1.15+ (включая DLC Home & Harbor)
+BUILTIN_MODDIRS = {"dlc", "vanilla", "home & harbor"}
 
 
 def fail(message: str) -> None:
@@ -34,25 +37,179 @@ def load_config() -> dict:
         fail(f"Ошибка в {CONFIG_PATH.name}: {exc}")
 
 
+def find_steam_install_dirs() -> list[Path]:
+    candidates: list[Path] = []
+
+    if os.name == "nt":
+        import winreg
+
+        registry_locations = (
+            (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+            (winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamExe"),
+            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"),
+            (winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
+        )
+        for root_key, subkey, value_name in registry_locations:
+            try:
+                with winreg.OpenKey(root_key, subkey) as key:
+                    raw_value, _ = winreg.QueryValueEx(key, value_name)
+            except OSError:
+                continue
+            value = str(raw_value).strip()
+            if not value:
+                continue
+            path = Path(value)
+            if value_name == "SteamExe":
+                path = path.parent
+            candidates.append(path)
+
+        for env_var in ("PROGRAMFILES(X86)", "PROGRAMFILES"):
+            base = os.environ.get(env_var)
+            if base:
+                candidates.append(Path(base) / "Steam")
+    else:
+        home = Path.home()
+        candidates.extend([
+            home / ".local" / "share" / "Steam",
+            home / ".steam" / "steam",
+            home / ".steam" / "root",
+            home / "Library" / "Application Support" / "Steam",
+        ])
+
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            resolved = path
+        key = str(resolved).casefold()
+        if key not in seen and resolved.is_dir():
+            seen.add(key)
+            unique.append(resolved)
+    return unique
+
+
+def find_steam_libraries() -> list[Path]:
+    libraries: list[Path] = []
+    seen: set[str] = set()
+
+    def add_library(path: Path) -> None:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            resolved = path
+        key = str(resolved).casefold()
+        if key not in seen and resolved.is_dir():
+            seen.add(key)
+            libraries.append(resolved)
+
+    path_pattern = re.compile(r'"path"\s+"([^"]+)"', re.IGNORECASE)
+    legacy_pattern = re.compile(r'"\d+"\s+"([A-Za-z]:\\\\[^"]+|/[^"]+)"')
+
+    for steam_dir in find_steam_install_dirs():
+        add_library(steam_dir)
+        for vdf_rel in ("steamapps/libraryfolders.vdf", "config/libraryfolders.vdf"):
+            vdf_path = steam_dir / vdf_rel
+            if not vdf_path.is_file():
+                continue
+            try:
+                text = vdf_path.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for pattern in (path_pattern, legacy_pattern):
+                for match in pattern.finditer(text):
+                    raw_path = match.group(1).replace("\\\\", "\\").strip()
+                    if raw_path:
+                        add_library(Path(raw_path))
+
+    return libraries
+
+
+def find_steam_workshop_root(expected_ids: set[str]) -> Path | None:
+    best_path: Path | None = None
+    best_score: tuple[int, int, int] = (-1, -1, -1)
+
+    for lib in find_steam_libraries():
+        workshop_dir = lib / "steamapps" / "workshop" / "content" / BAROTRAUMA_APP_ID
+        if not workshop_dir.is_dir():
+            continue
+
+        has_game = int(
+            (lib / "steamapps" / f"appmanifest_{BAROTRAUMA_APP_ID}.acf").is_file()
+            or (lib / "steamapps" / "common" / "Barotrauma").is_dir()
+        )
+        matched_mods = sum(
+            1 for mod_id in expected_ids if (workshop_dir / mod_id / "filelist.xml").is_file()
+        )
+        try:
+            has_any = int(any(workshop_dir.iterdir()))
+        except OSError:
+            has_any = 0
+
+        score = (has_game, matched_mods, has_any)
+        if score > best_score:
+            best_score = score
+            best_path = workshop_dir
+
+    return best_path
+
+
 def workshop_root_from_config(config: dict) -> Path:
     configured = str(config.get("workshop_root", "")).strip()
     if configured:
         return Path(os.path.expandvars(configured)).expanduser()
 
-    local_app_data = os.environ.get("LOCALAPPDATA")
-    if not local_app_data:
-        fail("Не найдена переменная LOCALAPPDATA. Укажи workshop_root в mods.json.")
+    expected_ids = {
+        str(mod.get("workshop_id", "")).strip()
+        for mod in config.get("mods", [])
+        if isinstance(mod, dict) and str(mod.get("workshop_id", "")).strip()
+    }
 
-    return Path(local_app_data) / "Daedalic Entertainment GmbH" / "Barotrauma" / "WorkshopMods" / "Installed"
+    steam_workshop = find_steam_workshop_root(expected_ids)
+    if steam_workshop is not None:
+        return steam_workshop
+
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        appdata_workshop = (
+            Path(local_app_data)
+            / "Daedalic Entertainment GmbH"
+            / "Barotrauma"
+            / "WorkshopMods"
+            / "Installed"
+        )
+        if appdata_workshop.is_dir():
+            print("WARNING: папка Steam Workshop (602960) не найдена, используется кэш AppData.")
+            return appdata_workshop
+
+    fail(
+        "Не удалось автоматически найти папку Steam Workshop для Barotrauma (602960). "
+        "Укажи путь вручную в workshop_root в mods.json."
+    )
+
+
+def resolve_mod_source(workshop_root: Path, workshop_id: str, target_folder: str) -> tuple[Path, str]:
+    workshop_source = workshop_root / workshop_id
+    if (workshop_source / "filelist.xml").is_file():
+        return workshop_source, "workshop"
+
+    for local_candidate in (LOCAL_WORKSHOP_DIR / workshop_id, LOCAL_WORKSHOP_DIR / target_folder):
+        if (local_candidate / "filelist.xml").is_file():
+            return local_candidate, "local"
+
+    fail(
+        f"{target_folder}: не найден Workshop-мод {workshop_id} "
+        f"(искал в {workshop_root} и {LOCAL_WORKSHOP_DIR}). "
+        "Проверь подписку или скопируй удалённый мод в папку LocalWorkshop рядом со сборщиком."
+    )
 
 
 def read_text_preserve_encoding(path: Path) -> tuple[str, str]:
     data = path.read_bytes()
     if data.startswith(codecs.BOM_UTF8):
         return data.decode("utf-8-sig"), "utf-8-sig"
-    if data.startswith(codecs.BOM_UTF16_LE):
-        return data.decode("utf-16"), "utf-16"
-    if data.startswith(codecs.BOM_UTF16_BE):
+    if data.startswith(codecs.BOM_UTF16_LE) or data.startswith(codecs.BOM_UTF16_BE):
         return data.decode("utf-16"), "utf-16"
     return data.decode("utf-8"), "utf-8"
 
@@ -80,13 +237,16 @@ def rewrite_named_moddirs(text: str, named_moddirs: dict[str, str]) -> str:
     return OTHER_MODDIR_PATTERN.sub(replace, text)
 
 
-def rewrite_moddir_text(text: str, target_folder: str, named_moddirs: dict[str, str]) -> str:
-    # Bare %ModDir% belongs to the source mod. Named %ModDir:...% references are
-    # resolved afterwards so the generated %ModDir% is not prefixed a second time.
-    return rewrite_named_moddirs(prefix_moddir_text(text, target_folder), named_moddirs)
+def rewrite_moddir_text(text: str, target_folder: str | None, named_moddirs: dict[str, str]) -> str:
+    # Bare %ModDir% belongs to the source mod (when target_folder is set).
+    # Named %ModDir:...% references are resolved afterwards so the generated
+    # %ModDir% is not prefixed a second time.
+    if target_folder:
+        text = prefix_moddir_text(text, target_folder)
+    return rewrite_named_moddirs(text, named_moddirs)
 
 
-def rewrite_moddir_file(path: Path, target_folder: str, named_moddirs: dict[str, str]) -> None:
+def rewrite_moddir_file(path: Path, target_folder: str | None, named_moddirs: dict[str, str]) -> None:
     if not path.is_file() or path.suffix.lower() not in TEXT_EXTENSIONS:
         return
     try:
@@ -166,17 +326,30 @@ def lua_quote(value: str) -> str:
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def collect_lua_autoruns(source: Path, target_folder: str) -> tuple[list[tuple[str, str]], bool]:
-    lua_root = source / "Lua"
+def check_unsupported_code_mod(source: Path, target_folder: str) -> None:
+    if (source / "ModConfig.xml").exists():
+        fail(
+            f"{target_folder}: найден ModConfig.xml (нативный код-мод 1.15 / C#-плагин). "
+            "Его нельзя вшивать внутрь общего пака — оставь его отдельным Workshop-модом "
+            "и добавь ID в exclude_dependency_ids / external_moddirs."
+        )
+
+    csharp_dir = source / "CSharp"
+    has_csharp = csharp_dir.is_dir() and any(
+        p.is_file() and p.suffix.lower() in {".cs", ".dll"} for p in csharp_dir.rglob("*")
+    )
+    has_root_dll = any(p.is_file() and p.suffix.lower() == ".dll" for p in source.iterdir())
+    if has_csharp or has_root_dll:
+        fail(
+            f"{target_folder}: обнаружен C#-код (папка CSharp или .dll). "
+            "C#-моды нельзя вкладывать в подпапку общего пака — подключай их отдельным Workshop-модом."
+        )
+
+
+def collect_lua_autoruns(destination: Path, target_folder: str) -> tuple[list[tuple[str, str]], bool]:
+    lua_root = destination / "Lua"
     if not lua_root.is_dir():
         return [], False
-
-    mod_config = source / "ModConfig.xml"
-    if mod_config.exists():
-        fail(
-            f"{target_folder}: найден ModConfig.xml. Такой Lua/C# мод нельзя безопасно вложить "
-            "обычным legacy-загрузчиком; сборка остановлена, чтобы не получить тихо сломанный мод."
-        )
 
     scripts: list[tuple[str, str]] = []
     for autorun_name in ("ForcedAutorun", "Autorun"):
@@ -186,7 +359,7 @@ def collect_lua_autoruns(source: Path, target_folder: str) -> tuple[list[tuple[s
 
         files = sorted((p for p in source_autorun.rglob("*.lua") if p.is_file()), key=lambda p: p.as_posix().lower())
         for script in files:
-            scripts.append((target_folder, script.relative_to(source).as_posix()))
+            scripts.append((target_folder, script.relative_to(destination).as_posix()))
 
     return scripts, True
 
@@ -211,23 +384,28 @@ def order_bundled_lua(
     autoruns: list[tuple[str, str]],
     lua_folders: list[str],
     configured_order: list[str],
+    all_target_folders: set[str],
 ) -> tuple[list[tuple[str, str]], list[str]]:
     if not configured_order:
         return autoruns, lua_folders
 
-    known = {folder.casefold(): folder for folder in lua_folders}
+    known_lua = {folder.casefold(): folder for folder in lua_folders}
+    known_all = {folder.casefold() for folder in all_target_folders}
     ordered: list[str] = []
     seen: set[str] = set()
     for name in configured_order:
         key = str(name).strip().casefold()
         if not key:
             continue
-        if key not in known:
-            fail(f"lua_order: Lua-мод '{name}' не найден среди собираемых модов")
+        if key not in known_lua:
+            if key in known_all:
+                print(f"WARNING: lua_order: мод '{name}' не содержит папки Lua/, пропущен.")
+                continue
+            fail(f"lua_order: мод '{name}' не найден среди собираемых модов")
         if key in seen:
             fail(f"lua_order: мод '{name}' указан дважды")
         seen.add(key)
-        ordered.append(known[key])
+        ordered.append(known_lua[key])
 
     ordered.extend(folder for folder in lua_folders if folder.casefold() not in seen)
     rank = {folder.casefold(): i for i, folder in enumerate(ordered)}
@@ -274,7 +452,7 @@ def generate_lua_loader(
         '    local modPath = packPath .. "/" .. modFolder',
         '    local chunk, loadError = loadfile(modPath .. "/" .. scriptPath)',
         '    if chunk == nil then error(loadError, 0) end',
-        '',
+        "",
         '    local markerName = "__VTPACK_BUNDLED_AUTORUN"',
         '    local previousMarker = rawget(_G, markerName)',
         '    _G[markerName] = modFolder .. "/" .. scriptPath',
@@ -290,11 +468,11 @@ def generate_lua_loader(
             f'runBundled("{lua_quote(target_folder)}", "{lua_quote(relative_script)}")'
         )
 
-
     lines.append("")
     (wrapper_dir / "__vtpack_bundled_loader.lua").write_text(
         "\n".join(lines), encoding="utf-8", newline="\n"
     )
+
 
 def find_case_insensitive(root: Path, relative: str) -> Path | None:
     current = root
@@ -357,7 +535,7 @@ def is_checkable_moddir_path(value: str) -> bool:
     relative = normalized[len("%ModDir%/"):]
     if "[gender]" in relative.casefold():
         return False
-    return not any(ch in relative for ch in (';', '|', '<', '>', '*', '?'))
+    return not any(ch in relative for ch in (";", "|", "<", ">", "*", "?"))
 
 
 def collect_source_broken_references(
@@ -385,7 +563,7 @@ def collect_source_broken_references(
                     relative = match.group(2)
                     if "[gender]" in relative.casefold():
                         continue
-                    if any(ch in relative for ch in (';', '|', '<', '>', '*', '?')):
+                    if any(ch in relative for ch in (";", "|", "<", ">", "*", "?")):
                         continue
 
                     named = match.group(1)
@@ -412,20 +590,29 @@ def validate_xml_moddir_references(
     source_broken: set[tuple[Path, str]],
     external_moddirs: set[str],
 ) -> tuple[list[tuple[Path, str]], list[tuple[Path, str]]]:
+    allowed_external = BUILTIN_MODDIRS | external_moddirs
     missing: list[tuple[Path, str]] = []
     inherited: list[tuple[Path, str]] = []
+
     for xml_path in output.rglob("*.xml"):
         try:
             root = ET.parse(xml_path).getroot()
         except ET.ParseError:
             # Barotrauma will report malformed XML itself; this validator only checks paths.
             continue
+
+        rel_xml = xml_path.relative_to(output)
         for node in root.iter():
             for value in node.attrib.values():
-                named = OTHER_MODDIR_PATTERN.match(value)
-                if named and named.group(1).strip().casefold() not in external_moddirs:
-                    missing.append((xml_path.relative_to(output), value))
+                named_matches = list(OTHER_MODDIR_PATTERN.finditer(value))
+                if named_matches:
+                    for named in named_matches:
+                        token = named.group(1).strip().casefold()
+                        if token not in allowed_external:
+                            missing.append((rel_xml, value))
+                            break
                     continue
+
                 if not is_checkable_moddir_path(value):
                     continue
                 normalized = value.replace("\\", "/")
@@ -433,11 +620,12 @@ def validate_xml_moddir_references(
                 if find_case_insensitive(output, relative) is not None:
                     continue
 
-                entry = (xml_path.relative_to(output), value)
+                entry = (rel_xml, value)
                 if entry in source_broken:
                     inherited.append(entry)
                 else:
                     missing.append(entry)
+
     return missing, inherited
 
 
@@ -525,7 +713,7 @@ def resolve_same_package_overrides(
     final_root: ET.Element,
     file_sources: dict[str, tuple[str, bool, int]],
     override_winners: dict[frozenset[str], str],
-) -> list[tuple[str, str, str, str]]:
+) -> tuple[list[tuple[str, str, str, str]], set[tuple[str, str]]]:
     supported = {"item", "afflictions", "randomevents", "particles"}
     documents: dict[Path, dict] = {}
     occurrences: dict[tuple[str, str, str], list[dict]] = {}
@@ -568,6 +756,7 @@ def resolve_same_package_overrides(
             })
 
     resolved: list[tuple[str, str, str, str]] = []
+    implicit_pairs: set[tuple[str, str]] = set()
     custom_conflicts: list[str] = []
 
     for (content_type, kind, identifier), entries in occurrences.items():
@@ -583,16 +772,34 @@ def resolve_same_package_overrides(
             )
             continue
 
+        used_implicit = False
         if custom_sources:
             winner = next(iter(custom_sources))
         else:
-            source_keys = frozenset(source.casefold() for source in sources)
-            configured_winner = override_winners.get(source_keys)
-            if configured_winner is not None:
-                winner = next(source for source in sources if source.casefold() == configured_winner)
+            # Попарное применение правил override_winners (корректно работает и для 3+ модов)
+            losers: set[str] = set()
+            source_list = sorted(sources)
+            for i, left in enumerate(source_list):
+                for right in source_list[i + 1:]:
+                    rule_winner = override_winners.get(frozenset((left.casefold(), right.casefold())))
+                    if rule_winner == left.casefold():
+                        losers.add(right)
+                    elif rule_winner == right.casefold():
+                        losers.add(left)
+
+            candidates = [s for s in source_list if s not in losers]
+            if not candidates:
+                fail(
+                    f"Циклическое правило override_winners для {content_type}/{kind} '{identifier}': "
+                    + ", ".join(source_list)
+                )
+            if len(candidates) == 1:
+                winner = candidates[0]
             else:
-                winner_entry = min(overrides, key=lambda entry: entry["priority"])
+                candidate_entries = [entry for entry in overrides if entry["source"] in candidates]
+                winner_entry = min(candidate_entries, key=lambda entry: entry["priority"])
                 winner = winner_entry["source"]
+                used_implicit = True
 
         winner_entries = [entry for entry in overrides if entry["source"] == winner]
         for entry in winner_entries:
@@ -614,6 +821,10 @@ def resolve_same_package_overrides(
             parent.remove(entry["element"])
             doc["modified"] = True
             resolved.append((winner, entry["source"], content_type, identifier))
+            if used_implicit:
+                pair_key = frozenset((winner.casefold(), entry["source"].casefold()))
+                if pair_key not in override_winners:
+                    implicit_pairs.add((winner, entry["source"]))
 
     if custom_conflicts:
         print("\nКонфликт между несколькими Custom XML override:")
@@ -625,7 +836,7 @@ def resolve_same_package_overrides(
         if doc["modified"]:
             write_modified_xml(path, doc["root"], doc["encoding"])
 
-    return resolved
+    return resolved, implicit_pairs
 
 
 def parse_override_winners(config: dict, known_sources: set[str]) -> dict[frozenset[str], str]:
@@ -750,6 +961,7 @@ def main() -> None:
         fail("mods в mods.json должен быть списком")
 
     prepared_mods = []
+    source_origins: dict[str, str] = {}
     named_moddirs: dict[str, str] = {}
     excludes_by_target: dict[str, set[str]] = {}
     file_sources: dict[str, tuple[str, bool, int]] = {}
@@ -762,13 +974,11 @@ def main() -> None:
 
         excludes_by_target[target_folder.casefold()] = normalize_excludes(mod.get("exclude"), target_folder)
 
-        source = workshop_root / workshop_id
+        source, origin = resolve_mod_source(workshop_root, workshop_id, target_folder)
+        source_origins[target_folder] = origin
         source_filelist = source / "filelist.xml"
-        if not source_filelist.is_file():
-            fail(
-                f"{target_folder}: не найден Workshop-мод {workshop_id}. "
-                "Проверь подписку и дождись, пока Steam/Barotrauma его установит."
-            )
+
+        check_unsupported_code_mod(source, target_folder)
 
         try:
             source_root = ET.parse(source_filelist).getroot()
@@ -789,27 +999,54 @@ def main() -> None:
 
     source_broken = collect_source_broken_references(prepared_mods, named_moddirs)
 
-    bundled_autoruns: list[tuple[str, str]] = []
-    bundled_lua_folders: list[str] = []
-    excluded_dependency_ids = set(config.get("exclude_dependency_ids", []))
+    bundled_workshop_ids = {workshop_id for workshop_id, *_ in prepared_mods}
+    excluded_dependency_ids = {str(v).strip() for v in config.get("exclude_dependency_ids", [])}
+    suppressed_dep_ids = excluded_dependency_ids | bundled_workshop_ids
+    seen_dependencies: set[tuple[str, str]] = set()
+    excluded_counts: dict[str, int] = {}
+
     for mod_priority, (workshop_id, target_folder, expected_name, source, source_root, source_name) in enumerate(prepared_mods):
         if expected_name and source_name and source_name.casefold() != expected_name.casefold():
             print(f"WARNING: {target_folder}: package name '{source_name}' вместо ожидаемого '{expected_name}'")
 
         destination = output / target_folder
         excludes = excludes_by_target.get(target_folder.casefold(), set())
-        excluded_files = copy_package(source, destination, excludes)
+        excluded_counts[target_folder] = copy_package(source, destination, excludes)
         rewrite_moddir_references(destination, target_folder, named_moddirs)
 
         for child in list(source_root):
             if child.tag.casefold() == "dependency":
-                dependency_ids = {value.strip() for value in child.get("ids", "").split(",")}
-                if dependency_ids <= excluded_dependency_ids:
+                raw_ids = child.get("ids", "")
+                if raw_ids.strip():
+                    kept_ids = [
+                        dep_id.strip()
+                        for dep_id in raw_ids.split(",")
+                        if dep_id.strip() and dep_id.strip() not in suppressed_dep_ids
+                    ]
+                    if not kept_ids:
+                        continue
+                    imported_dep = copy.deepcopy(child)
+                    imported_dep.set("ids", ",".join(kept_ids))
+                else:
+                    dep_name = child.get("name", "").strip().casefold()
+                    if dep_name and dep_name in named_moddirs:
+                        continue
+                    imported_dep = copy.deepcopy(child)
+
+                dep_key = (
+                    imported_dep.get("name", "").strip().casefold(),
+                    imported_dep.get("ids", "").strip().casefold(),
+                )
+                if dep_key in seen_dependencies:
                     continue
-            # an excluded file leaves the content list as well, so the game does not look for it
+                seen_dependencies.add(dep_key)
+                final_root.append(imported_dep)
+                continue
+
             relative = normalized_filelist_relative(child.attrib.get("file", ""))
             if relative is not None and is_excluded(Path(relative), excludes):
                 continue
+
             imported = copy.deepcopy(child)
             rewrite_node_paths(imported, target_folder, named_moddirs)
             final_root.append(imported)
@@ -819,21 +1056,48 @@ def main() -> None:
                 if relative is not None:
                     file_sources[relative.casefold()] = (target_folder, False, mod_priority)
 
+    # Overrides are applied BEFORE collecting/guarding Lua autoruns so overridden
+    # Lua files keep the bundled autorun guard and new Lua overrides get loaded.
+    if OVERRIDES_DIR.is_dir():
+        for child in OVERRIDES_DIR.iterdir():
+            if child.name.startswith("_") or child.name.casefold() == "filelist.xml":
+                continue
+            target = output / child.name
+            if child.is_dir():
+                shutil.copytree(child, target, dirs_exist_ok=True)
+                for override_file in child.rglob("*"):
+                    if override_file.is_file():
+                        rewrite_moddir_file(
+                            target / override_file.relative_to(child),
+                            child.name,
+                            named_moddirs,
+                        )
+            else:
+                shutil.copy2(child, target)
+                rewrite_moddir_file(target, None, named_moddirs)
+
+    bundled_autoruns: list[tuple[str, str]] = []
+    bundled_lua_folders: list[str] = []
+    for workshop_id, target_folder, *_ in prepared_mods:
+        destination = output / target_folder
         autoruns, has_lua = collect_lua_autoruns(destination, target_folder)
         for _, relative_script in autoruns:
             guard_bundled_autorun(destination / relative_script, target_folder, relative_script)
         bundled_autoruns.extend(autoruns)
         if has_lua:
             bundled_lua_folders.append(target_folder)
+        origin_tag = ", LocalWorkshop" if source_origins.get(target_folder) == "local" else ""
         suffix = f", Lua autorun: {len(autoruns)}" if autoruns else ""
+        excluded_files = excluded_counts.get(target_folder, 0)
         excluded_suffix = f", excluded files: {excluded_files}" if excluded_files else ""
-        print(f"OK: {target_folder} [{workshop_id}]{suffix}{excluded_suffix}")
+        print(f"OK: {target_folder} [{workshop_id}{origin_tag}]{suffix}{excluded_suffix}")
 
     lua_order = config.get("lua_order", [])
     if not isinstance(lua_order, list):
         fail("lua_order в mods.json должен быть списком")
+    all_target_folders = {target_folder for _, target_folder, *_ in prepared_mods}
     bundled_autoruns, bundled_lua_folders = order_bundled_lua(
-        bundled_autoruns, bundled_lua_folders, lua_order
+        bundled_autoruns, bundled_lua_folders, lua_order, all_target_folders
     )
     generate_lua_loader(output, bundled_autoruns, bundled_lua_folders)
 
@@ -848,29 +1112,10 @@ def main() -> None:
             if relative is not None:
                 file_sources[relative.casefold()] = (source_name_from_relative(relative), True, -1)
 
-    # Overrides are applied after every Workshop update.
-    if OVERRIDES_DIR.is_dir():
-        for child in OVERRIDES_DIR.iterdir():
-            if child.name.startswith("_"):
-                continue
-            target = output / child.name
-            if child.is_dir():
-                shutil.copytree(child, target, dirs_exist_ok=True)
-                for override_file in child.rglob("*"):
-                    if override_file.is_file():
-                        rewrite_moddir_file(
-                            target / override_file.relative_to(child),
-                            child.name,
-                            named_moddirs,
-                        )
-            else:
-                shutil.copy2(child, target)
-                rewrite_moddir_file(target, child.name, named_moddirs)
-
     override_winners = parse_override_winners(
         config, {source_info[0] for source_info in file_sources.values()}
     )
-    resolved_overrides = resolve_same_package_overrides(
+    resolved_overrides, implicit_pairs = resolve_same_package_overrides(
         output, final_root, file_sources, override_winners
     )
     if resolved_overrides:
@@ -881,7 +1126,8 @@ def main() -> None:
         for (winner, loser), identifiers in pairs.items():
             preview = ", ".join(identifiers[:8])
             suffix = f" ... +{len(identifiers) - 8}" if len(identifiers) > 8 else ""
-            print(f"  - {winner} > {loser}: {preview}{suffix}")
+            marker = " [неявно по порядку mods.json!]" if (winner, loser) in implicit_pairs else ""
+            print(f"  - {winner} > {loser}{marker}: {preview}{suffix}")
 
     normalize_filelist_case(final_root, output)
     save_filelist(final_root, output / "filelist.xml")

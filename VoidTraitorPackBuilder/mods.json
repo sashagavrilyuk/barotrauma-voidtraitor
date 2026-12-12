@@ -1,5 +1,5 @@
 {
-  "output_folder": "Void traitor pack-1.15",
+  "output_folder": "Void traitor pack",
   "workshop_root": "",
   "exclude_dependency_ids": ["3744761298"],
   "external_moddirs": ["3744761298"],
@@ -10,14 +10,9 @@
       "target_folder": "NTCS Surgery Plus"
     },
     {
-      "workshop_id": "3816467889",
-      "package_name": "NTCS Cybernetics",
-      "target_folder": "NTCS Cybernetics"
-    },
-    {
-      "workshop_id": "3592320189",
-      "package_name": "NT Nanite Integration Cybernetics Addon",
-      "target_folder": "NT Nanite Integration Cybernetics Addon"
+      "workshop_id": "3816472416",
+      "package_name": "NTCS Nanite Integration",
+      "target_folder": "NTCS Nanite Integration"
     },
     {
       "workshop_id": "3525330358",
@@ -89,14 +84,14 @@
     },
     {
       "workshop_id": "3353887060",
-      "package_name": "Gravitation Grаnade",
-      "target_folder": "Gravitation Grаnade"
+      "package_name": "Gravitation Granade",
+      "target_folder": "Gravitation Granade"
     },
     {
       "workshop_id": "3832233018",
       "package_name": "Hungry Europans - Neurotrauma Compatibility Patch (NTCS)",
-      "target_folder": "Hungry Europans NT Patch",
-      "aliases": ["3222593240"]
+      "target_folder": "Hungry Europans NTCS Patch",
+      "aliases": ["3832233018"]
     },
     {
       "workshop_id": "2954998725",
@@ -121,20 +116,20 @@
   ],
   "lua_order": [
     "NTCS Surgery Plus",
-    "NTCS Cybernetics"
+    "NTCS Nanite Integration"
   ],
   "override_winners": [
-    {
-      "winner": "NT Nanite Integration Cybernetics Addon",
-      "loser": "NTCS Cybernetics"
-    },
     {
       "winner": "Guns Enhanced Unofficial Addon",
       "loser": "Guns Enhanced"
     },
     {
-      "winner": "Hungry Europans NT Patch",
+      "winner": "Hungry Europans NTCS Patch",
       "loser": "Hungry Europans"
+    },
+    {
+      "winner": "NTCS Surgery Plus",
+      "loser": "Hungry Europans NTCS Patch"
     }
   ]
 }

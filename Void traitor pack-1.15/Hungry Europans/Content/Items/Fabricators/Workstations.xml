@@ -1,0 +1,516 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- TODO: replace all identifiers with our own food, unless barodevs actually use tags instead of ids -->
+<Override>
+  <Items>
+    <Item identifier="ranchersworkstation" descriptionidentifier="ranchersworkstation" spritecolor="255,255,255,255" category="Misc" Tags="workstation,monsterfoodcontainer" scale="0.5" isshootable="true" GrabWhenSelected="true">
+      <Sprite texture="%ModDir:DLC%/Content/Items/RanchingItems.png" sourcerect="315,3,419,337" depth="0.75" premultiplyalpha="false" origin="0.5,0.5" />
+      <WorkstationComponent JobTitle="dwellerjob.rancher" ResourceUIIdentifier="food" MenuOrder="3" ItemsToTransportToWorkstation="monsterfood;monsterfood;monsterfood;monsterfood" OrdersToAssign="ranching" OrderReassignmentInterval="15" MaxAssignedNPCs="1" SkillIdentifier="farming" SkillIncreasePerWorldStep="100.0" IndicatorColor="154,213,163,255">
+        <ResourceGenerator>
+          <ProducedResource identifier="creaturefood" amount="6">
+            <ItemResourceItem item="compactedmeatchunk" />
+          </ProducedResource>
+        </ResourceGenerator>
+      </WorkstationComponent>
+      <ItemContainer capacity="6" slotsperrow="3" canbeselected="true" msg="ItemMsgInteractSelect" SpawnWithId="ranchingguide,compactedmeatchunk" SpawnWithIdOnce="true">
+        <GuiFrame relativesize="0.2,0.2" anchor="Center" style="ItemUI" />
+        <Containable items="smallitem,mediumitem" />
+      </ItemContainer>
+    </Item>
+    <Item identifier="farmerworkstation" descriptionidentifier="farmerworkstation" spritecolor="255,255,255,255" category="Misc" Tags="workstation,farmingsupplies" scale="0.5" isshootable="true" GrabWhenSelected="true">
+      <Sprite texture="Content/Items/Workstations/workstations.png" sourcerect="0,0,416,336" depth="0.75" premultiplyalpha="false" origin="0.5,0.5" />
+      <WorkstationComponent OrdersToAssign="gardening" OverridingJobIdentifier="farmer" MenuOrder="3" JobTitle="dwellerjob.farmer" MaxAssignedNPCs="1" IndicatorColor="106,170,103,255" SkillIdentifier="farming" SkillIncreasePerWorldStep="100.0" ItemsToEquipOptional="wateringcan;fertilizer">
+        <!-- ^ the character is able to get watering cans and fertilizers just by having the gardening order, but configuring them as items to equip in the workstation 
+            allows the workstation to make the character return them after being unassigned from the workstation -->
+        <!-- do not generate any resources, planters generate the resources instead -->
+      </WorkstationComponent>
+      <ItemContainer hideitems="false" drawinventory="true" ItemsUseInventoryPlacement="true" capacity="1" slotsperrow="2" itempos="70,-138" iteminterval="250,0" canbeselected="true" msg="ItemMsgInteractSelect" SpawnWithId="wateringcan,fertilizer" SpawnWithIdOnce="true">
+        <GuiFrame relativesize="0.2,0.2" anchor="Center" style="ItemUI" />
+        <SlotIcon slotindex="0" texture="Content/Items/Gardening/GrowablePlants_Temp.png" sourcerect="896,0,128,128" origin="0.5,0.5" />
+        <SlotIcon slotindex="1" texture="Content/Items/Gardening/GrowablePlants_Temp.png" sourcerect="910,128,87,125" origin="0.5,0.5" />
+        <Containable items="wateringcan">
+          <!-- refill watering can -->
+          <StatusEffect type="Always" targettype="Contained" targets="wateringcan" Condition="2.0" />
+        </Containable>
+        <SubContainer capacity="1" maxstacksize="1">
+          <Containable items="fertilizer" itempos="174,-62" />
+        </SubContainer>
+      </ItemContainer>
+    </Item>
+    <Item identifier="fisherworkstation" descriptionidentifier="fisherworkstation" spritecolor="255,255,255,255" category="Misc" Tags="workstation,harpoongunholder,fishcontainer" scale="0.5" isshootable="true" GrabWhenSelected="true">
+      <sprite texture="Content/Items/Workstations/workstations.png" sourcerect="416,336,416,336" depth="0.75" premultiplyalpha="false" origin="0.5,0.5" />
+      <WorkstationComponent OverridingJobIdentifier="outpostdweller" MenuOrder="3" IndicatorColor="0,170,148,255" AllowOperateOutside="true" ItemsRequiredForResourceGeneration="harpoongun;deepdiving" ItemsToEquip="harpoongun" CantFindItemsToEquipIdentifier="dialogcannotfinditemtoequip.fishing" ItemsToCarry="oxygensource gte 100" ItemsToCarryOptional="divingknife" ItemsToDrop="oxygensource lt 100" CantFindItemsToCarryIdentifier="dialogcannotfinditemtocarry.fishing" OrdersToAssign="exploreoutside" OrderReassignmentInterval="60" OrdersRequireIdle="true" JobTitle="dwellerjob.fisher" MaxAssignedNPCs="1" SkillIdentifier="weapons" SkillIncreasePerWorldStep="100.0">
+        <!-- Each workstation reduces the production of the next by 50%. 
+      Food consumption is Population/3, so one fish feeds three people. Two maximum skill dwellers can produce 6 fish/workshift, meaning sustaining 18 population
+      Low skill dwellers (which is more likely) can sustain 9 population (if there are two)
+      More efficient would be to have just one fisher who sustains 6 population to 12 population on their own, depending on skill -->
+        <!-- I lowered the total amount so you have to deliver food on your station we'll see how it goes -->
+        <ResourceGenerator diminishingreturnid="fisherworkstation" diminishingreturn="0.5">
+          <!-- All biomes -->
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="1" AmountAtMaxSkill="2" biomes="coldcaverns,europanridge,theaphoticplateau,thegreatsea,hydrothermalwastes">
+            <ItemResourceItem item="he-crawlermeatchunk" />
+            <ItemResourceItem item="he-mudraptormeatchunk" />
+            <ItemResourceItem item="he-spinelingmeatchunk" />
+          </ProducedResource>
+          <!-- Extra meat per biome, random based on skill -->
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-crawlermeatchunk" />
+            <ItemResourceItem item="he-mudraptormeatchunk" />
+          </ProducedResource>
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="europanridge">
+            <ItemResourceItem item="he-crawlermeatchunk" />
+            <ItemResourceItem item="he-mudraptormeatchunk" />
+            <ItemResourceItem item="he-spinelingmeatchunk" />
+            <ItemResourceItem item="he-hammerheadmeatchunk" />
+          </ProducedResource>
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="theaphoticplateau">
+            <ItemResourceItem item="he-crawlermeatchunk" />
+            <ItemResourceItem item="he-mudraptormeatchunk" />
+            <ItemResourceItem item="he-spinelingmeatchunk" />
+            <ItemResourceItem item="he-hammerheadmeatchunk" />
+            <ItemResourceItem item="he-mantismeatchunk" />
+            <ItemResourceItem item="he-milk" />
+          </ProducedResource>
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="thegreatsea">
+            <ItemResourceItem item="he-mudraptormeatchunk" />
+            <ItemResourceItem item="he-spinelingmeatchunk" />
+            <ItemResourceItem item="he-threshermeatchunk" />
+            <ItemResourceItem item="he-hammerheadmeatchunk" />
+            <ItemResourceItem item="he-mantismeatchunk" />
+            <ItemResourceItem item="he-molochmeatchunk" />
+          </ProducedResource>
+          <ProducedResource identifier="rawfish" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="hydrothermalwastes">
+            <ItemResourceItem item="he-threshermeatchunk" />
+            <ItemResourceItem item="he-hammerheadmeatchunk" />
+            <ItemResourceItem item="he-mantismeatchunk" />
+            <ItemResourceItem item="he-molochmeatchunk" />
+            <ItemResourceItem item="he-milk" />
+          </ProducedResource>
+          <!-- <ProducedResource identifier="rawfish" AmountAtMinSkill="1" AmountAtMaxSkill="1" biomes="">
+          <ItemResourceItem item="he-crawlermeatchunk"/>
+          <ItemResourceItem item="he-hammerheadmeatchunk"/>
+          <ItemResourceItem item="he-hammerheadspawnmeatchunk"/>
+          <ItemResourceItem item="he-mantismeatchunk"/>
+          <ItemResourceItem item="he-molochmeatchunk"/>
+          <ItemResourceItem item="he-mudraptormeatchunk"/>
+          <ItemResourceItem item="he-crawlermeatchunk"/>
+          <ItemResourceItem item="he-spinelingmeatchunk"/>
+          <ItemResourceItem item="he-threshermeatchunk"/>
+          <ItemResourceItem item="he-milk"/>
+        </ProducedResource> -->
+          <!-- TODO: add fried fish meal so we can use these things? -->
+          <!-- <ResourceGenerator diminishingreturnid="fisherworkstation" diminishingreturn="0.5">
+        <ProducedResource identifier="rawfish" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="coldcaverns">
+          <ItemResourceItem item="ferrulusflesh" />
+          <ItemResourceItem item="illusoroidmantle" />
+        </ProducedResource> -->
+          <!-- <ProducedResource identifier="rawfish" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="europanridge">
+          <ItemResourceItem item="ferrulusflesh" />
+          <ItemResourceItem item="illusoroidmantle" />
+          <ItemResourceItem item="tatterfishfillet" />
+        </ProducedResource> -->
+          <!-- <ProducedResource identifier="rawfish" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="theaphoticplateau">
+          <ItemResourceItem item="illusoroidmantle" />
+          <ItemResourceItem item="tatterfishfillet" />
+          <ItemResourceItem item="charybtentacle" />
+        </ProducedResource> -->
+          <!-- <ProducedResource identifier="rawfish" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="thegreatsea">
+          <ItemResourceItem item="charybtentacle" />
+          <ItemResourceItem item="ashacleviscera"/>
+        </ProducedResource> -->
+          <!-- <ProducedResource identifier="rawfish" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="hydrothermalwastes">
+          <ItemResourceItem item="ashacleviscera"/>
+        </ProducedResource> -->
+        </ResourceGenerator>
+      </WorkstationComponent>
+      <ItemContainer capacity="6" slotsperrow="3" canbeselected="true" msg="ItemMsgInteractSelect" SpawnWithId="harpoongun,divingknife" SpawnWithIdOnce="true">
+        <GuiFrame relativesize="0.2,0.2" anchor="Center" style="ItemUI" />
+        <Containable items="smallitem,mediumitem" />
+      </ItemContainer>
+    </Item>
+    <Item name="" identifier="chefsworkstation" descriptionidentifier="chefsworkstation" category="Misc" Tags="workstation" scale="0.5" isshootable="true" spritecolor="255,255,255,255" GrabWhenSelected="true" allowedlinks="locker">
+      <sprite texture="Content/Items/Workstations/workstations.png" sourcerect="0,672,416,336" depth="0.75" premultiplyalpha="false" origin="0.5,0.5" />
+      <Fabricator canbeselected="true" powerconsumption="0.0" msg="ItemMsgInteractSelect" createbuttontext="chefsworkstation.cook" ShowSortByDropdown="false" ShowAvailableOnlyTickBox="true" ShowCategoryButtons="false">
+        <GuiFrame relativesize="0.4,0.5" style="ItemUI" anchor="Center" />
+        <sound file="%ModDir:DLC%/Content/Items/MACHINERY_chefStationLoop.ogg" type="OnActive" range="800.0" loop="true" />
+      </Fabricator>
+      <ItemContainer capacity="5" canbeselected="true" hideitems="true" slotsperrow="5" uilabel="" allowuioverlap="true" />
+      <ItemContainer capacity="1" canbeselected="true" hideitems="true" slotsperrow="1" uilabel="" allowuioverlap="true" />
+      <WorkstationComponent OverridingJobIdentifier="outpostdweller" JobTitle="dwellerjob.chef" MaxAssignedNPCs="1" IndicatorColor="255,178,102,255" LogTextTag="economylog.workstation.cooking" ResourceUIIdentifier="food" SkillIdentifier="farming" SkillIncreasePerWorldStep="100.0">
+        <ResourceGenerator MaximumRecipesPerTick="1">
+          <!-- TODO: add every single fucking meal and recipe holy shit -->
+          <!-- TODO: how do I use partial ingredients??? multiply the amounts (example: 0.25 flour => 4x output for 1 flour)? -->
+          <!-- TODO: this shit doesn't accept tags only identifiers -->
+          <!-- TODO: I don't think I can do "generic" ingredient food (burger, jerky...). I have to duplicate the recipe for each meat identifier. The lack of tag support fucking sucks -->
+          <!-- TODO: still lots of missing recipes because of the above -->
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-crawlermeatchunk" Amount="1" />
+            <ConsumedItem item="he-seaweedstrip" Amount="1" />
+            <ProducedItem item="he-cookedcrawlerfilet" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-hammerheadmeatchunk" Amount="1" />
+            <ConsumedItem item="he-seaweedstrip" Amount="1" />
+            <ProducedItem item="he-cookedhammerheadroast" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-mantismeatchunk" Amount="1" />
+            <ConsumedItem item="he-molochcheese" Amount="1" />
+            <ProducedItem item="he-mantisthermidor" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-mantismeatchunk" Amount="1" />
+            <ProducedItem item="he-mantistempurafried" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-molochmeatchunk" Amount="1" />
+            <ConsumedItem item="he-nori" Amount="8" />
+            <ProducedItem item="he-molochsushi" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-molochmeatchunk" Amount="1" />
+            <ConsumedItem item="he-fries" Amount="1" />
+            <ProducedItem item="he-cookedmolochsteak" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-molochmeatchunk" Amount="1" />
+            <ConsumedItem item="bubbleberryleaf" Amount="2" />
+            <ProducedItem item="he-cookedmudraptorroast" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-mudraptormeatchunk" Amount="1" />
+            <ConsumedItem item="popnutleaf" Amount="2" />
+            <ProducedItem item="he-cookedmudraptorroast" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-mudraptormeatchunk" Amount="1" />
+            <ConsumedItem item="yeastshroom" Amount="1" />
+            <ProducedItem item="he-mudraptorandshrooms" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-spinelingmeatchunk" Amount="1" />
+            <ProducedItem item="he-spinelingslices" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-spinelingmeatchunk" Amount="1" />
+            <ConsumedItem item="spinelingspikeloot" Amount="1" />
+            <ProducedItem item="he-cookedspinelingkebab" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-threshermeatchunk" Amount="1" />
+            <ConsumedItem item="he-fries" Amount="1" />
+            <ProducedItem item="he-cookdthresherfilet" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-threshermeatchunk" Amount="1" />
+            <ConsumedItem item="hallucinogenicbufotoxin" Amount="1" />
+            <ProducedItem item="he-thresherbufopuree" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-watchermeatchunk" Amount="1" />
+            <ConsumedItem item="popnutleaf" Amount="2" />
+            <ProducedItem item="he-cookedwatchersteak" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="luxuryfood">
+            <ConsumedItem item="he-rawoffal" Amount="3" />
+            <ConsumedItem item="he-jotato" Amount="2" />
+            <ProducedItem item="he-pierogifried" Amount="3" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="basicfood">
+            <ConsumedItem item="he-offal" Amount="1" />
+            <ProducedItem item="he-sausage" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawfish" OutputResource="basicfood">
+            <ConsumedItem item="he-offal" Amount="3" />
+            <ProducedItem item="he-spam" Amount="1" />
+          </ConvertItem>
+          <ConvertItem resource="rawplant" OutputResource="basicfood">
+            <ConsumedItem item="he-flour" Amount="1" />
+            <ProducedItem item="he-bread" Amount="4" />
+          </ConvertItem>
+          <ConvertItem resource="rawplant" OutputResource="basicfood">
+            <ConsumedItem item="he-jotato" Amount="2" />
+            <ProducedItem item="he-fries" Amount="1" />
+          </ConvertItem>
+          <!-- Raw creature item -> cooked creature item -->
+          <!-- <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="mantisroe" Amount="1" />
+          <ProducedItem item="mantisroe_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="molochmilk" Amount="1" />
+          <ProducedItem item="molochmilk_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="luxuryfood" OutputResource="luxuryfood">
+          <ConsumedItem item="endwormparasites" Amount="1" />
+          <ProducedItem item="endwormparasites_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="tigerthresherbreastfillet" Amount="1" />
+          <ProducedItem item="tigerthresherbreastfillet_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="hammerheadspawnmeat" Amount="1" />
+          <ProducedItem item="hammerheadspawnmeat_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="mudraptorexhausttubes" Amount="1" />
+          <ProducedItem item="mudraptorexhausttubes_cooked" Amount="5" />
+        </ConvertItem>
+        <ConvertItem resource="basicfood" OutputResource="luxuryfood">
+          <ConsumedItem item="crawlertorso" Amount="1" />
+          <ProducedItem item="crawlertorso_cooked" Amount="5" />
+        </ConvertItem> -->
+          <!-- Raw fish item -> cooked fish item -->
+          <!-- <ConvertItem resource="rawfish" OutputResource="basicfood">
+          <ConsumedItem item="ferrulusflesh" Amount="1" />
+          <ProducedItem item="ferrulusflesh_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawfish" OutputResource="basicfood">
+          <ConsumedItem item="illusoroidmantle" Amount="1" />
+          <ProducedItem item="illusoroidmantle_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawfish" OutputResource="basicfood">
+          <ConsumedItem item="tatterfishfillet" Amount="1" />
+          <ProducedItem item="tatterfishfillet_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawfish" OutputResource="basicfood">
+          <ConsumedItem item="charybtentacle" Amount="1" />
+          <ProducedItem item="charybtentacle_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawfish" OutputResource="basicfood">
+          <ConsumedItem item="ashacleviscera" Amount="1" />
+          <ProducedItem item="ashacleviscera_cooked" Amount="2" />
+        </ConvertItem> -->
+          <!-- Raw plant item -> cooked plant item -->
+          <!-- <ConvertItem resource="rawplant" OutputResource="basicfood">
+          <ConsumedItem item="halophytegrain" Amount="1" />
+          <ProducedItem item="halophytegrain_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawplant" OutputResource="basicfood">
+          <ConsumedItem item="greengrasp" Amount="1" />
+          <ProducedItem item="greengrasp_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawplant" OutputResource="basicfood">
+          <ConsumedItem item="molochbolete" Amount="1" />
+          <ProducedItem item="molochbolete_cooked" Amount="2" />
+        </ConvertItem>
+        <ConvertItem resource="rawplant" OutputResource="basicfood">
+          <ConsumedItem item="creepingorange" Amount="1" />
+          <ProducedItem item="creepingorange_cooked" Amount="2" />
+        </ConvertItem> -->
+        </ResourceGenerator>
+      </WorkstationComponent>
+    </Item>
+    <Item identifier="divergathererworkstation" descriptionidentifier="divergathererworkstation" spritecolor="255,255,255,255" category="Misc" Tags="workstation,medfabcab" scale="0.5" isshootable="true" GrabWhenSelected="true">
+      <sprite texture="Content/Items/Workstations/workstations.png" sourcerect="416,672,416,336" depth="0.75" premultiplyalpha="false" origin="0.5,0.5" />
+      <WorkstationComponent OverridingJobIdentifier="outpostdweller" MenuOrder="3" IndicatorColor="0,170,148,255" AllowOperateOutside="true" ItemsRequiredForResourceGeneration="plasmacutter;deepdiving" ItemsToEquip="plasmacutter" CantFindItemsToEquipIdentifier="dialogcannotfinditemtoequip.divergathering" ItemsToCarry="oxygensource gte 100" ItemsToDrop="oxygensource lt 100" CantFindItemsToCarryIdentifier="dialogcannotfinditemtocarry.divergathering" OrdersToAssign="exploreoutside" OrderReassignmentInterval="60" OrdersRequireIdle="true" JobTitle="dwellerjob.divergatherer" MaxAssignedNPCs="1" ResourceUIIdentifier="producedgoods" SkillIdentifier="mechanical" SkillIncreasePerWorldStep="100.0">
+        <ResourceGenerator diminishingreturnid="divergathererworkstation" diminishingreturn="0.25">
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="coldcaverns">
+            <ItemResourceItem item="fiberplant" />
+            <!-- organicfiber source -->
+            <ItemResourceItem item="aquaticpoppy" />
+            <!-- opium source -->
+            <ItemResourceItem item="yeastshroom" />
+            <!-- ethanol source -->
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="1" AmountAtMaxSkill="2" biomes="coldcaverns">
+            <ItemResourceItem item="elastinplant" />
+            <!-- elastin source, only used for plastiseal / antibiotic glue -->
+            <ItemResourceItem item="slimebacteria" />
+            <!-- antibiotics source -->
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-seaweed" />
+            <ItemResourceItem item="he-jotato" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="europanridge">
+            <ItemResourceItem item="fiberplant" />
+            <ItemResourceItem item="aquaticpoppy" />
+            <ItemResourceItem item="yeastshroom" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="1" AmountAtMaxSkill="2" biomes="europanridge">
+            <ItemResourceItem item="elastinplant" />
+            <ItemResourceItem item="slimebacteria" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-seaweed" />
+            <ItemResourceItem item="he-jotato" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="3" AmountAtMaxSkill="8" biomes="theaphoticplateau">
+            <ItemResourceItem item="fiberplant" />
+            <ItemResourceItem item="aquaticpoppy" />
+            <ItemResourceItem item="yeastshroom" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="2" AmountAtMaxSkill="4" biomes="theaphoticplateau">
+            <ItemResourceItem item="elastinplant" />
+            <ItemResourceItem item="slimebacteria" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-seaweed" />
+            <ItemResourceItem item="he-jotato" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="4" AmountAtMaxSkill="6" biomes="thegreatsea">
+            <ItemResourceItem item="fiberplant" />
+            <ItemResourceItem item="aquaticpoppy" />
+            <ItemResourceItem item="yeastshroom" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="1" AmountAtMaxSkill="4" biomes="thegreatsea">
+            <ItemResourceItem item="elastinplant" />
+            <ItemResourceItem item="slimebacteria" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-seaweed" />
+            <ItemResourceItem item="he-jotato" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="4" AmountAtMaxSkill="6" biomes="hydrothermalwastes">
+            <ItemResourceItem item="fiberplant" />
+            <ItemResourceItem item="aquaticpoppy" />
+            <ItemResourceItem item="yeastshroom" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="1" AmountAtMaxSkill="4" biomes="hydrothermalwastes">
+            <ItemResourceItem item="elastinplant" />
+            <ItemResourceItem item="slimebacteria" />
+          </ProducedResource>
+          <ProducedResource identifier="goods_essentials_raw" AmountAtMinSkill="0" AmountAtMaxSkill="1" biomes="coldcaverns">
+            <ItemResourceItem item="he-seaweed" />
+            <ItemResourceItem item="he-jotato" />
+          </ProducedResource>
+        </ResourceGenerator>
+      </WorkstationComponent>
+      <ItemContainer capacity="6" slotsperrow="3" canbeselected="true" msg="ItemMsgInteractSelect" SpawnWithId="plasmacutter" SpawnWithIdOnce="true">
+        <GuiFrame relativesize="0.2,0.2" anchor="Center" style="ItemUI" />
+        <Containable items="smallitem,mediumitem" />
+      </ItemContainer>
+    </Item>
+    <!-- putting the foodthrough here for the time being; there's no need to override as this should only manage byproducts and what creatures can reproduce; the food can be harvested by butchering manually -->
+    <!-- <Item name="" identifier="foodtrough" category="Misc" Tags="planter,mediumitem,dontsellitems,creaturepen,donttakeitems,monsterfoodcontainer" scale="0.5" spritedepth="0.5" isshootable="true" GrabWhenSelected="true" canflipx="false">
+    <sprite texture="%ModDir:DLC%/Content/Items/RanchingItems.png" sourcerect="89,149,214,144" depth="0.97" premultiplyalpha="false" origin="0.5,0.5" />
+    <Body width="224" height="128" density="25" />
+    <PreferredContainer primary="crewcab"/>
+    <PreferredContainer secondary="outpoststoragecab"/>
+    <ItemContainer capacity="3" maxstacksize="4" canbeselected="true" hideitems="true">
+      <GuiFrame relativesize="0.25,0.2" anchor="Center" style="ItemUI" />
+      <Containable items="monsterfood" />
+    </ItemContainer>
+    <Deconstruct time="30">
+      <Item identifier="steel" />
+      <Item identifier="plastic" />
+    </Deconstruct>
+    <Holdable pickkey="Use" slots="RightHand+LeftHand" msg="ItemMsgDetach" MaxAttachedPerHull="1" MaxAttachedPerSub="0" MsgWhenDropped="ItemMsgPickupSelect" PickingTime="5.0" holdpos="0,-80" handle1="-20,20" handle2="20,20" attachable="true" aimable="true"
+              AttachesToFloor="true" DisallowAttachingOverTags="container,planter" AllowInGameSpriteDepthEditing="true" />
+    <CreatureResourceGeneratorComponent 
+      KillPercentageWhenStarvingPerWorldStep="0.1" 
+      AngerPercentageWhenStarvingPerWorldStep="0.25" 
+      FeedDelay="120"
+      ChanceToRandomlyAttackFencePerSecond="0.025"
+      ResourceUIIdentifier="food">
+      <ResourceGenerator />
+
+      <CreatureGenerator speciesname="Mudraptor_hatchling" GrowsIntoSpeciesName="mudraptor" GrowsAfterWorldSteps="3" requiredresource="creaturefood" requiredamount="1">
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="Crawler_hatchling" GrowsIntoSpeciesName="crawler" GrowsAfterWorldSteps="2" requiredresource="creaturefood" requiredamount="1">
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="Mudraptor_pet" requiredresource="creaturefood" requiredamount="1">
+        <ProducedResource identifier="creatureproducts" amount="0.5">
+          <ItemResourceItem item="smallmudraptoregg" />
+        </ProducedResource>
+
+        <ProducedResource identifier="basicfood" amount="2">
+          <ItemResourceItem item="mudraptorexhausttubes" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="mudraptor" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.25" MinWorldStepsToReproduce="6" MinCreaturesToReproduce="2">
+        <ProducedResource identifier="creatureproducts" amount="1">
+          <ItemResourceItem item="smallmudraptoregg" />
+        </ProducedResource>
+
+        <ProducedResource identifier="basicfood" amount="4">
+          <ItemResourceItem item="mudraptorexhausttubes" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="pentalith" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.2" MinWorldStepsToReproduce="5" MinCreaturesToReproduce="1">
+        <ProducedResource identifier="goods_mining" amount="3">
+          <ItemResourceItem item="triphylite" />
+          <ItemResourceItem item="titanium" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="crawler" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.4" MinWorldStepsToReproduce="3" MinCreaturesToReproduce="2">
+        <ProducedResource identifier="creatureproducts" amount="2">
+          <ItemResourceItem item="alienblood" />
+        </ProducedResource>
+
+        <ProducedResource identifier="basicfood" amount="2">
+          <ItemResourceItem item="crawlertorso" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="peanut" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.3" MinWorldStepsToReproduce="5" MinCreaturesToReproduce="2">
+        <ProducedResource identifier="creatureproducts" amount="1">
+          <ItemResourceItem item="mucusball" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="psilotoad" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.4" MinWorldStepsToReproduce="4" MinCreaturesToReproduce="1">
+        <ProducedResource identifier="creatureproducts" amount="1">
+          <ItemResourceItem item="hallucinogenicbufotoxin" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="balloon" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.3" MinWorldStepsToReproduce="5" MinCreaturesToReproduce="2">
+        <ProducedResource identifier="goods_mining" amount="2">
+          <ItemResourceItem item="dementonite" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="orangeboy" requiredresource="creaturefood" requiredamount="1" ReproductionChance="0.3" MinWorldStepsToReproduce="5" MinCreaturesToReproduce="2">
+        <ProducedResource identifier="creatureproducts" amount="1">
+          <ItemResourceItem item="chitin" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+
+      <CreatureGenerator speciesname="Huskcontainer" requiredresource="creaturefood" requiredamount="1">
+        <ProducedResource identifier="goods_research" amount="1">
+          <ItemResourceItem item="huskeggsbasic" />
+        </ProducedResource>
+
+        <ProducedResource identifier="waste" amount="0.1">
+          <ItemResourceItem item="poop" />
+        </ProducedResource>
+      </CreatureGenerator>
+    </CreatureResourceGeneratorComponent>
+  </Item> -->
+  </Items>
+</Override>

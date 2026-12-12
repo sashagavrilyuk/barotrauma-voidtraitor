@@ -16,7 +16,7 @@ end
 
 addModulePath(packPath .. "/Lua/?.lua")
 addModulePath(packPath .. "/NTCS Surgery Plus/Lua/?.lua")
-addModulePath(packPath .. "/NTCS Cybernetics/Lua/?.lua")
+addModulePath(packPath .. "/NTCS Nanite Integration/Lua/?.lua")
 setmodulepaths(modulePaths)
 package.path = modulePaths
 
@@ -34,4 +34,4 @@ local function runBundled(modFolder, scriptPath)
 end
 
 runBundled("NTCS Surgery Plus", "Lua/Autorun/init.lua")
-runBundled("NTCS Cybernetics", "Lua/Autorun/init.lua")
+runBundled("NTCS Nanite Integration", "Lua/Autorun/init.lua")

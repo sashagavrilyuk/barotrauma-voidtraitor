@@ -19,7 +19,10 @@
 
 -- Checking if NT Eyes is present
 
-NTCS_Nanite.EYESENABLED = NTCS.Info.isAddonRegistered("NT Eyes")
+NTCS_Nanite.EYESENABLED = NTCS.Info.isAddonRegistered("Eyes")
+
+print("yoo")
+print(tostring(NTCS_Nanite.EYESENABLED))
 
 NTCS_Nanite.IRENABLED = false
 NTCS_Nanite.RSENABLE = false
@@ -31,12 +34,45 @@ end
 local affLoader = NTCS.AfflictionsLoader(NTCS_Nanite.Name)
 local builder = NTCS.AfflictionPrefabBuilder()
 
-affLoader.Register(
+local allNanites = {
+    "vigorbuffnanite",
+    "hyperbuffnanite",
+    "reconstructornanite",
+    "bonefixnanite",
+    "deepfixnanite",
+    "oxybloodnanite",
+    "antitoxnanite",
+    "neuralnanite",
+    "visionbuffnanite",
+    "husknanite",
+    "mechfixnanite"
+}
+
+affLoader:Register(
+    builder:New("naniteremover")
+    :SetStrengths(0,2,0)
+    :SetUpdateAction(function(C, ID, Limb, dT)
+
+        if C:GetBoolStat("stasis", false) then return end
+
+        for _,aff in pairs(allNanites) do
+            if C:HasAffliction(aff) then
+                C:SetAffliction(aff, 0)
+            end
+        end
+
+        C:SetAffliction("naniteremover", 0)
+
+    end)
+    :Build()
+)
+
+affLoader:Register(
     builder:New("vigorbuffnanite")
     :SetStrengths(0,2,0)
     :SetPriority(NTCS.AfflictionsPriority.LOW)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -48,12 +84,12 @@ affLoader.Register(
     end)
     :Build())
 
-affLoader.Register(
+affLoader:Register(
     builder:New("hyperbuffnanite")
     :SetStrengths(0,2,0)
     :SetPriority(NTCS.AfflictionsPriority.LOW)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -71,7 +107,7 @@ affLoader:Register(
     :SetStrengths(0,6,0)
     :SetPriority(NTCS.AfflictionsPriority.MEDIUM)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -110,7 +146,7 @@ affLoader:Register(
     :SetStrengths(0,6,0)
     :SetPriority(NTCS.AfflictionsPriority.MEDIUM)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -152,7 +188,7 @@ affLoader:Register(
     :SetStrengths(0,4,0)
     :SetPriority(NTCS.AfflictionsPriority.MEDIUM)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -198,7 +234,7 @@ affLoader:Register(
     :SetStrengths(0,4,0)
     :SetPriority(NTCS.AfflictionsPriority.MEDIUM)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+        
         if C:GetBoolStat("stasis", false) then return end
 
         if not C:GetBoolStat("naniteEnoughBattery", false) then
@@ -289,7 +325,7 @@ affLoader:Register(
         C:AddAffliction("chemaddiction", 0.2 * -1 * dT)
 
         if NTCS_Nanite.RSENABLE then
-            C:AddAfflictionLimb("brainhemorrhage", LimbType.head ,2 * -1 * dT)
+            C:AddAfflictionLimb("brainhemorrhage", LimbType.Head, 2 * -1 * dT)
         end
 
     end)
@@ -409,9 +445,9 @@ affLoader:Register(
     :SetPriority(NTCS.AfflictionsPriority.LOW)
     :SetStrengths(0,200,0)
     :SetUpdateAction(function(C, ID, Limb, dT)
-
+    
         local str = C:GetAfflictionStrength(ID)
-
+        
         if str <= 20 then
             if str <= 2 then
                 C:SetAffliction("nanitenobattery", 2)
@@ -420,9 +456,9 @@ affLoader:Register(
             end
         else
             C:SetAffliction("nanitenobattery", 0)
-
+        
             C:SetAffliction("nanitebatterylow", 0)
         end
-
+    
     end)
     :Build())

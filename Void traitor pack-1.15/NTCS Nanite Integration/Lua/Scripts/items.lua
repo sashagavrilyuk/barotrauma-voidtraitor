@@ -19,7 +19,7 @@ itemLoader:Register("nanitebatteryimplant", function (d)
     if not targetCharacter:HasAfflictionLimb("retractedskin", targetLimb.type, 99) then return end
 
     if NTCS.HF.GetSurgerySkillRequirementMet(usingCharacter.Human, 80) then
-
+        
         targetCharacter:SetAffliction("nanitebattery", 200)
 
         Entity.Spawner.AddItemToRemoveQueue(item)
@@ -32,7 +32,7 @@ itemLoader:Register("nanitebatteryimplant", function (d)
 end)
 
 itemLoader:Register("fulguriumbatterycell", function (d)
-
+    
     local item = d.item
     local usingCharacter = d.user
     local targetCharacter = d.target

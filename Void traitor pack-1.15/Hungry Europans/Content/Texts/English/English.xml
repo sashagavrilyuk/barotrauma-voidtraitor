@@ -919,9 +919,9 @@ Will put you to sleep</entitydescription.he-beerreaperstribute>
     <!--Patch 10-->
     <entitydescription.he-lunchbox>It's a box with a handle to carry your food around. Can be attached to a toolbelt at a fabricator.</entitydescription.he-lunchbox>
     <!--Patch 10-->
-    <entityname.he-hydroponicplanter>Hydroponic Planter</entityname.he-hydroponicplanter>
+    <entityname.he-hydroponicplanter>Aquaculture Tank</entityname.he-hydroponicplanter>
     <!--Patch 10-->
-    <entitydescription.he-hydroponicplanter>A device providing perfect conditions for europas underwater plants to grow. Yields a plant every 15 minutes. Needs power.</entitydescription.he-hydroponicplanter>
+    <entitydescription.he-hydroponicplanter>An enclosed cultivation device providing perfect conditions for europas underwater plants to grow. Yields a plant every 15 minutes. Automatically adjusts salt water and fertilizer when powered.</entitydescription.he-hydroponicplanter>
     <!--Patch 10-->
     <entityname.he-cafeteriacart>Cafeteria Cart</entityname.he-cafeteriacart>
     <!--Patch 10-->
@@ -1480,7 +1480,7 @@ Will put you to sleep</entitydescription.he-beerreaperstribute>
     <afflictionname.he-proteinrich>Protein Rich Diet</afflictionname.he-proteinrich>
     <afflictiondescription.he-proteinrich>Bulk up! You swing harder and feel like holding a gun.</afflictiondescription.he-proteinrich>
     <afflictionname.he-vitaminrich>Vitamin Rich Diet</afflictionname.he-vitaminrich>
-    <afflictiondescription.he-vitaminrich>Stimulates red blood cells. Hold your breath for longer and slowly cure bleed loss.</afflictiondescription.he-vitaminrich>
+    <afflictiondescription.he-vitaminrich>Stimulates red blood cells. Hold your breath for longer and slowly cure blood loss.</afflictiondescription.he-vitaminrich>
     <afflictionname.he-sugarrich>Sugar Rich Diet</afflictionname.he-sugarrich>
     <afflictiondescription.he-sugarrich>The sugar rush keeps you focused. Learn faster, improves the mood and fatigue. </afflictiondescription.he-sugarrich>
     <afflictionname.he-fiberrich>Fiber Rich Diet</afflictionname.he-fiberrich>
@@ -1955,7 +1955,7 @@ Will put you to sleep</entitydescription.he-beerreaperstribute>
     <afflictionname.he-washedwithsoap>Clean and Fragrant</afflictionname.he-washedwithsoap>
     <afflictiondescription.he-washedwithsoap>Your skin is spotless and bears a pleasant smell. A clean sailor is a happy sailor.</afflictiondescription.he-washedwithsoap>
     <entityname.he-prostheticspatula>Patty-Flipper-3000</entityname.he-prostheticspatula>
-    <entitydescription.he-prostheticspatula>A prosthetic spatula with an unrestricted 360° range of motion that significantly improves the user's ability to flip burgers. It is not recommended to perform maintenance tasks with the spatula arm.</entitydescription.he-prostheticspatula>
+    <entitydescription.he-prostheticspatula>A prosthetic spatula with an unrestricted 360° range of motion that significantly improves the user's ability to flip burgers. It is not recommended to perform maintenance tasks or fight with the spatula arm equipped.</entitydescription.he-prostheticspatula>
     <entityname.he-thalameat>Thalameat</entityname.he-thalameat>
     <entitydescription.he-thalameat>A pulsatile piece of still alive Thalamus liver. Could it be... cooked?</entitydescription.he-thalameat>
     <entityname.he-thalamisalami>Thalami Salami</entityname.he-thalamisalami>
@@ -1963,9 +1963,9 @@ Will put you to sleep</entitydescription.he-beerreaperstribute>
     <entityname.he-eggplant>Ovoflora</entityname.he-eggplant>
     <entitydescription.he-eggplant>An odd parasitic plant that infects oviparous creatures, replacing their embryos with an egg-like fruit. The infected specimen then lays the plant among its eggs, until it bursts and repeats the cycle. But to a hungry europan, it's an ingredient like any other...</entitydescription.he-eggplant>
     <entityname.he-jotatobush>Jotato Bush</entityname.he-jotatobush>
-    <entitydescription.he-jotato>The crop that saved the Earth centuries ago made its way to Europa, but not unchanged by the radiation emanating from Jupiter. </entitydescription.he-jotato>
+    <entitydescription.he-jotatobush>A wild Jotato bush. Only grows in the wild.</entitydescription.he-jotatobush>
     <entityname.he-jotato>Jotato</entityname.he-jotato>
-    <entitydescription.he-jotato>The crop that saved the Earth centuries ago made its way to Europa, but not unchanged by the radiation emanating from Jupiter. </entitydescription.he-jotato>
+    <entitydescription.he-jotato>The crop that saved the Earth centuries ago made its way to Europa, but the radiation from Jupiter has made this plant impossible to cultivate.</entitydescription.he-jotato>
     <entityname.he-potgulash>Gulash Pot</entityname.he-potgulash>
     <entitydescription.he-potgulash>Stewed offal and vegetables with a good dose of spice. Gulash is somewhat unpopular in larger colonies, as it has often been associated with scarce hunting seasons and rationning.</entitydescription.he-potgulash>
     <entityname.he-gulashsoup>Gulash</entityname.he-gulashsoup>

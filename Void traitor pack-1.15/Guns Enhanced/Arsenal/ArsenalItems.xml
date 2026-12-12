@@ -93,7 +93,7 @@
     </Item>
     <Item nameidentifier="securesteelcabinet" name="harpooncoilriflecontainer" hideinmenus="true" identifier="harpooncoilriflecontainer" tags="locker,container" linkable="true" pickdistance="150" waterproof="true" scale="0.4">
       <Sprite texture="Content/Items/Containers/containers.png" depth="0.6" sourcerect="1,1,175,374" origin="0.5,0.5" />
-      <ItemContainer capacity="1" slotsperrow="3" canbeselected="true" spawnwithid="harpooncoilrifle,spear,explosivespear,alienspear,spearunique,,spear,explosivespear,alienspear,spearunique,,spear,explosivespear,alienspear,spearunique,,spear,explosivespear,alienspear,spearunique,,spear,explosivespear,alienspear,spearunique,,spear,explosivespear,alienspear,spearunique,batterycell,fulguriumbatterycell" hideitems="true" msg="ItemMsgInteractSelect">
+      <ItemContainer capacity="1" slotsperrow="3" canbeselected="true" spawnwithid="harpooncoilrifle,spear,explosivespear,alienspear,spearunique,spear,explosivespear,alienspear,spearunique,spear,explosivespear,alienspear,spearunique,spear,explosivespear,alienspear,spearunique,spear,explosivespear,alienspear,spearunique,spear,explosivespear,alienspear,spearunique,batterycell,fulguriumbatterycell" hideitems="true" msg="ItemMsgInteractSelect">
         <GuiFrame relativesize="0.25,0.45" anchor="Center" style="ItemUI" />
         <Containable items="harpooncoilrifle">
           <StatusEffect type="OnRemoved" target="This" stackable="false">

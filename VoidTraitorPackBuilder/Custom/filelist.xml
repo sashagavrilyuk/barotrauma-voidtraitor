@@ -1,5 +1,5 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
-<contentpackage name="the void traitor pack-1.15" modversion="1.2.0.5" corepackage="False" steamworkshopid="3466169195" gameversion="1.15.33.2" AccentColor="{R:255 G:255 B:255 A:255}">
+<contentpackage name="the void traitor pack" modversion="1.2.0.6" corepackage="False" steamworkshopid="3466169195" gameversion="1.15.38.1" AccentColor="{R:255 G:255 B:255 A:255}">
   <RandomEvents file="%ModDir%/EH fix/HuskFactionEventsFix.xml" />
   <RandomEvents file="%ModDir%/EH fix/huskevents.xml" />
   <RandomEvents file="%ModDir%/EH fix/huskeventscampaign.xml" />
@@ -79,16 +79,4 @@
   <ContainerTag file="%ModDir%/the void traitor pack/ContainerTags.xml" />
   <RandomEvents file="%ModDir%/Sounds/Station/Alerts.xml" />
   <RandomEvents file="%ModDir%/Sounds/Station/Nuclear/NuclearEvents.xml" />
-  <Item file="%ModDir%/NTCS Nanite Integration/XML/items.xml" />
-  <Afflictions file="%ModDir%/NTCS Nanite Integration/XML/afflictions.xml" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/buffAtlas.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/itemAtlas.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/naniteBatteryImplant.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/emergencyEnergyInjection.png" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/English.xml" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/French.xml" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/Russian.xml" />
-  <Other file="%ModDir%/ModConfig.xml" />
-  <Item file="%ModDir%/Neurotrauma/MedicalItems.xml" />
-  <Afflictions file="%ModDir%/Neurotrauma/MedicalAfflictions.xml" />
 </contentpackage>

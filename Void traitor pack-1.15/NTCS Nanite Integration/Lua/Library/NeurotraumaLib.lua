@@ -46,3 +46,5 @@ NTCS.NTBloodTypes = LuaUserData.CreateStatic("Neurotrauma.NTBloodTypes", true)
 -- addon.MinNTVersionNum = 02000000
 
 -- NTInfo.RegisterAddon(addon)
+
+

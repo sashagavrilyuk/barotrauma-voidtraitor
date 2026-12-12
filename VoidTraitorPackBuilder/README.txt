@@ -2,8 +2,8 @@ VOID TRAITOR PACK BUILDER
 
 Что уже сделано:
 - Custom содержит текущие собственные/неоднозначные файлы Void Traitor Pack.
-- Сторонние моды из mods.json берутся заново из WorkshopMods\Installed.
-- Build полностью пересоздаётся; Custom и Overrides никогда не удаляются.
+- Сторонние моды из mods.json берутся из Steam Workshop. Если папка Steam Workshop не найдена, проверяется кэш WorkshopMods\Installed.
+- При сборке пересоздаётся только папка результата внутри Build. Custom и Overrides сохраняются.
 - filelist.xml собирается из Custom/filelist.xml + filelist.xml сторонних модов.
 - %ModDir% внутри вложенных модов автоматически получает нужную подпапку.
 - Lua/Autorun стороннего legacy-Lua мода запускается через автоматически созданную обёртку с правильным путём мода.
@@ -11,7 +11,9 @@ VOID TRAITOR PACK BUILDER
 Использование:
 1. Дождись, пока Steam/Barotrauma обновит подписанные моды.
 2. Запусти UPDATE PACK.bat.
-3. Готовый пакет появится в Build\the void traitor pack.
+3. Готовый пакет появится в Build\Void traitor pack.
+
+Имя папки задаёт output_folder в mods.json. Имя в игре берётся из атрибута name в Custom\filelist.xml.
 
 После успешной сборки Builder сравнивает Build с текущим соседним Void traitor pack.
 Если они различаются, он выводит WARNING со списком файлов, которые будут добавлены,

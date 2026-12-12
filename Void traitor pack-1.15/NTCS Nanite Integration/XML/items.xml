@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Override>
   <Items>
     <NaniteBase identifier="nanitebase" category="Medical" cargocontaineridentifier="medicalcrate" Tags="smallitem,medical" useinhealthinterface="false" scale="0.5" impactsoundtag="impact_metal_light" maxstacksize="4">
@@ -39,7 +39,7 @@
       <StatusEffect statuseffecttags="medical" type="OnUse" target="UseTarget" checkconditionalalways="true">
         <Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
         <Hook name="NTNanApplyNanite" id="precursor" amount="2" />
-         <Affliction identifier="precursor" amount="1" />
+         <Affliction identifier="precursor" amount="1" /> 
       </StatusEffect>
       <StatusEffect type="OnBroken" target="This">
         <Remove />
@@ -63,10 +63,10 @@
       <Body width="35" height="65" density="15" />
       <MeleeWeapon canBeCombined="true" removeOnCombined="true" slots="Any,RightHand,LeftHand" aimpos="5,0" handle1="-5,0" holdangle="220" reload="1.0" msg="ItemMsgPickUpSelect">
         <StatusEffect type="OnUse" target="This" Condition="-100.0" disabledeltatime="true" />
-        <StatusEffect tags="medical" type="OnUse" target="UseTarget" checkconditionalalways="true" duration="12">
+        <StatusEffect tags="medical" type="OnUse" target="UseTarget" checkconditionalalways="true" duration="1">
           <Sound file="Content/Items/Medical/Syringe.ogg" range="500" />
-          <Affliction identifier="naniteremover" amount="1" />
-          <Affliction identifier="burn" amount="1" />
+          <Affliction identifier="naniteremover" amount="2" />
+          <Affliction identifier="burn" amount="10" />
         </StatusEffect>
         <StatusEffect type="OnBroken" target="This">
           <Remove />

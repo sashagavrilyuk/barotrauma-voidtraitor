@@ -127,7 +127,7 @@
       <LightComponent range="30.0" lightcolor="255,255,75,0" IsOn="true">
         <LightTexture texture="%ModDir%/Guns Enhanced/Handcannon/HandcannonMuzzle.png" origin="0.27,0.54" size="1.0,1.0" />
       </LightComponent>
-      <ItemContainer capacity="1" maxstacksize="6" hideitems="false" containedstateindicatorstyle="bullet" containedstateindicatorslot="0" spawnwithid="reloading" containedspritedepth="0.56">
+      <ItemContainer capacity="1" maxstacksize="6" hideitems="false" containedstateindicatorstyle="bullet" containedstateindicatorslot="0" spawnwithid="handreloading" containedspritedepth="0.56">
         <Containable items="handcannonammo" hide="true">
           <!-- Hides the slots, preventing the person from adding more or removing. -->
           <StatusEffect type="OnInserted" target="This" AllowAccess="false" delay="0.01" setvalue="true">

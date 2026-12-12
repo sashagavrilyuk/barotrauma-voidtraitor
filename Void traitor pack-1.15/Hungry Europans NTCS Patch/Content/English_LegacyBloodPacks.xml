@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <!-- Names/descriptions for the legacy Neurotrauma blood pack items defined in Content/Items.xml.
+       Neurotrauma CS 2.0.11 renamed its blood packs (bloodpacka_positive etc.) and no longer
+       ships entity name texts for the old identifiers, so the fallback items were nameless
+       ("has no name!"). These are the exact strings old Neurotrauma used. -->
+  <entityname.bloodpackoplus>Blood Pack O+</entityname.bloodpackoplus>
+  <entitydescription.bloodpackoplus>Administerable to: O+, A+, B+, AB+</entitydescription.bloodpackoplus>
+  <entityname.bloodpackaminus>Blood Pack A-</entityname.bloodpackaminus>
+  <entitydescription.bloodpackaminus>Administerable to: A-, A+, AB-, AB+</entitydescription.bloodpackaminus>
+  <entityname.bloodpackaplus>Blood Pack A+</entityname.bloodpackaplus>
+  <entitydescription.bloodpackaplus>Administerable to: A+, AB+</entitydescription.bloodpackaplus>
+  <entityname.bloodpackbminus>Blood Pack B-</entityname.bloodpackbminus>
+  <entitydescription.bloodpackbminus>Administerable to: B-, B+, AB-, AB+</entitydescription.bloodpackbminus>
+  <entityname.bloodpackbplus>Blood Pack B+</entityname.bloodpackbplus>
+  <entitydescription.bloodpackbplus>Administerable to: B+, AB+</entitydescription.bloodpackbplus>
+  <entityname.bloodpackabminus>Blood Pack AB-</entityname.bloodpackabminus>
+  <entitydescription.bloodpackabminus>Administerable to: AB-, AB+</entitydescription.bloodpackabminus>
+  <entityname.bloodpackabplus>Blood Pack AB+</entityname.bloodpackabplus>
+  <entitydescription.bloodpackabplus>Administerable to: AB+</entitydescription.bloodpackabplus>
+</infotexts>

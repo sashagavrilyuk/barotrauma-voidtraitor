@@ -18,10 +18,10 @@
         <Item identifier="steel" />
         <Item identifier="plastic" />
       </Deconstruct>
-      <Fabricate suitablefabricators="fabricator" requiredtime="35">
+      <Fabricate suitablefabricators="fabricator" requiredtime="45" requiresrecipe="true">
         <RequiredSkill identifier="weapons" level="35" />
         <RequiredItem identifier="steel" amount="2" />
-        <RequiredItem identifier="plastic" />
+        <RequiredItem identifier="plastic" amount="2" />
       </Fabricate>
       <InventoryIcon texture="%ModDir%/Guns Enhanced/GunIcons.png" sourcerect="128,0,64,64" />
       <Sprite texture="%ModDir%/Guns Enhanced/MachinePistol/MachinePistol.png" sourcerect="0,0,106,49" depth="0.55" origin="0.6,0.18" />
@@ -34,7 +34,7 @@
           <Conditional hasstatustag="neq nodryfire" />
           <Conditional hasstatustag="neq delaydryfire" />
           <Conditional condition="eq 100" />
-          <Sound file="%ModDir%/Guns Enhanced/MachinePistol/MachinePistolEjectPortOpen.ogg" type="OnUse" range="1000" />
+          <Sound file="%ModDir%/Guns Enhanced/MachinePistol/MachinePistolEjectPortOpen.ogg" range="1000" />
           <ParticleEmitter particle="gunbubbles" particleamount="2" anglemin="180" anglemax="200" velocitymin="10" velocitymax="20" />
         </StatusEffect>
       </Holdable>

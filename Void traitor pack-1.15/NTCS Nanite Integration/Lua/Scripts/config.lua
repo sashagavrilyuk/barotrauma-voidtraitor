@@ -1,5 +1,5 @@
 NTCS_Nanite.ConfigData = {
-
+	
 	NTCS_Nanite_emergencyEnergyAmount = {
 		name = "ntconfigname.emergencyEnergyAmount",
 		description = "ntconfigdescription.emergencyEnergyAmount",

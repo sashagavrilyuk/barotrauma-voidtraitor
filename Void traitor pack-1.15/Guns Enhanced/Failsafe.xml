@@ -17,7 +17,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="alpreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.ancientweapon">
@@ -33,7 +33,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="ancreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.arcemitter">
@@ -61,7 +61,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="assreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.autoshotgun">
@@ -77,7 +77,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="autoreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.shotgununique">
@@ -93,7 +93,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="boomreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.smgunique">
@@ -110,7 +110,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="deadreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.flamer">
@@ -127,7 +127,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="flamreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.grenadelauncher">
@@ -144,7 +144,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="grenreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.handcannon">
@@ -161,7 +161,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="handreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.harpooncoilrifle">
@@ -177,7 +177,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="coilreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.harpoongun">
@@ -193,7 +193,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="harpreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.hmg">
@@ -216,7 +216,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="hmgreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.machinepistol">
@@ -233,7 +233,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="machreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.flamerunique">
@@ -249,7 +249,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="steamreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.revolver">
@@ -266,7 +266,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="revreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.rifle">
@@ -283,7 +283,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="rifreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.shotgun">
@@ -300,7 +300,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="riotreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
       <ScriptedEvent identifier="reset.smg">
@@ -317,7 +317,7 @@
         </StatusEffectAction>
         <!-- reset proxy item to full condition to allow the gun to shoot again -->
         <StatusEffectAction targettag="smgreloading">
-          <StatusEffect target="This" condition="100" setvalue="true" />
+          <StatusEffect target="This" condition="100" NonInteractable="false" setvalue="true" />
         </StatusEffectAction>
       </ScriptedEvent>
     </EventPrefabs>

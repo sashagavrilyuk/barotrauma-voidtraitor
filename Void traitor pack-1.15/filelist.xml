@@ -1,5 +1,5 @@
 ﻿<?xml version='1.0' encoding='utf-8'?>
-<contentpackage name="the void traitor pack-1.15" modversion="1.2.0.5" corepackage="False" steamworkshopid="3466169195" gameversion="1.15.33.2" AccentColor="{R:255 G:255 B:255 A:255}">
+<contentpackage name="the void traitor pack" modversion="1.2.0.6" corepackage="False" steamworkshopid="3466169195" gameversion="1.15.38.1" AccentColor="{R:255 G:255 B:255 A:255}">
   <Afflictions file="%ModDir%/NTCS Surgery Plus/XML/Afflictions/Afflictions.xml" />
   <Item file="%ModDir%/NTCS Surgery Plus/XML/Items/BodyParts.xml" />
   <Item file="%ModDir%/NTCS Surgery Plus/XML/Items/Consumables.xml" />
@@ -16,29 +16,26 @@
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/German/German.xml" />
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/Korean/Korean.xml" />
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/Polish/Polish.xml" />
-  <Text file="%ModDir%/NTCS Surgery Plus/Localization/Portuguese/Portuguese.xml" />
+  <Text file="%ModDir%/NTCS Surgery Plus/Localization/Portuguese/PT-BR.xml" />
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/Russian/Russian.xml" />
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/Spanish/Spanish.xml" />
   <Text file="%ModDir%/NTCS Surgery Plus/Localization/Turkish/Turkish.xml" />
-  <Afflictions file="%ModDir%/NTCS Cybernetics/XML/Afflictions/CyberLimbs.xml" />
-  <Afflictions file="%ModDir%/NTCS Cybernetics/XML/Afflictions/CyberOrgans.xml" />
-  <Afflictions file="%ModDir%/NTCS Cybernetics/XML/Afflictions/DamageTypes.xml" />
-  <Afflictions file="%ModDir%/NTCS Cybernetics/XML/Afflictions/ItemEffects.xml" />
-  <Item file="%ModDir%/NTCS Cybernetics/XML/Items/BodyParts.xml" />
-  <Item file="%ModDir%/NTCS Cybernetics/XML/Items/Effects.xml" />
-  <Item file="%ModDir%/NTCS Cybernetics/XML/Items/Miscellaneous.xml" />
-  <Item file="%ModDir%/NTCS Cybernetics/XML/Items/Overrides.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/English/English.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Russian/Russian.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Polish/Polish.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/French/French.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Portuguese/Portuguese.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Korean/Korean.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Turkish/Turkish.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/Spanish/Spanish.xml" />
-  <Text file="%ModDir%/NTCS Cybernetics/Localization/German/German.xml" />
-  <Item file="%ModDir%/NT Nanite Integration Cybernetics Addon/XML/items.xml" />
-  <Other file="%ModDir%/NT Nanite Integration Cybernetics Addon/Images/item.png" />
+  <Dependency identifier="ntcscybernetics" names="" ids="3816467889" SteamAppIds="" isoptional="True" order="Below" />
+  <FileGroup>
+    <Conditional dependencies="ntcscybernetics" operator="And" />
+    <Item file="%ModDir%/NTCS Nanite Integration/XML/itemcyber.xml" />
+    <Other file="%ModDir%/NTCS Nanite Integration/Images/makinis.png" />
+  </FileGroup>
+  <Item file="%ModDir%/NTCS Nanite Integration/XML/items.xml" />
+  <Afflictions file="%ModDir%/NTCS Nanite Integration/XML/afflictions.xml" />
+  <Other file="%ModDir%/NTCS Nanite Integration/Images/buffAtlas.png" />
+  <Other file="%ModDir%/NTCS Nanite Integration/Images/itemAtlas.png" />
+  <Other file="%ModDir%/NTCS Nanite Integration/Images/naniteBatteryImplant.png" />
+  <Other file="%ModDir%/NTCS Nanite Integration/Images/emergencyEnergyInjection.png" />
+  <Text file="%ModDir%/NTCS Nanite Integration/Localization/English.xml" />
+  <Text file="%ModDir%/NTCS Nanite Integration/Localization/French.xml" />
+  <Text file="%ModDir%/NTCS Nanite Integration/Localization/PT-BR.xml" />
+  <Text file="%ModDir%/NTCS Nanite Integration/Localization/Russian.xml" />
   <Item file="%ModDir%/Guns Enhanced Unofficial Addon/HelpfulDivingSuitCrate/HelpfulDivingSuitCrate.xml" />
   <Item file="%ModDir%/Guns Enhanced Unofficial Addon/AntiqueRevolver/AntiqueRevolver.xml" />
   <Item file="%ModDir%/Guns Enhanced Unofficial Addon/CompactPistol/CompactPistol.xml" />
@@ -336,14 +333,19 @@
   <Item file="%ModDir%/Vanilla Super Mining Sonar FIXED/Items/Materials/minerals.xml" />
   <Item file="%ModDir%/Vanilla Super Mining Sonar FIXED/Items/Tools/tools.xml" />
   <Item file="%ModDir%/Megahonk horn/Megahonk/megahonk.xml" />
-  <Item file="%ModDir%/Gravitation Grаnade/Items/Granade.xml" />
-  <Afflictions file="%ModDir%/Hungry Europans NT Patch/Content/Afflictions.xml" />
-  <Talents file="%ModDir%/Hungry Europans NT Patch/Content/Talents.xml" />
-  <Item file="%ModDir%/Hungry Europans NT Patch/Content/Beds.xml" />
-  <Item file="%ModDir%/Hungry Europans NT Patch/Content/Drinks.xml" />
-  <Item file="%ModDir%/Hungry Europans NT Patch/Content/Items.xml" />
-  <Item file="%ModDir%/Hungry Europans NT Patch/Content/Organs_Limbs.xml" />
-  <Text file="%ModDir%/Hungry Europans NT Patch/Content/English.xml" />
+  <Item file="%ModDir%/Gravitation Granade/Items/Granade.xml" />
+  <Afflictions file="%ModDir%/Hungry Europans NTCS Patch/Content/Afflictions.xml" />
+  <Talents file="%ModDir%/Hungry Europans NTCS Patch/Content/Talents.xml" />
+  <Item file="%ModDir%/Hungry Europans NTCS Patch/Content/Beds.xml" />
+  <Item file="%ModDir%/Hungry Europans NTCS Patch/Content/Drinks.xml" />
+  <Item file="%ModDir%/Hungry Europans NTCS Patch/Content/Items.xml" />
+  <Item file="%ModDir%/Hungry Europans NTCS Patch/Content/Organs_Limbs.xml" />
+  <Text file="%ModDir%/Hungry Europans NTCS Patch/Content/English.xml" />
+  <Dependency identifier="dlc" names="" ids="" SteamAppIds="3714450" isoptional="True" order="Above" />
+  <FileGroup>
+    <Conditional dependencies="dlc" operator="Or" />
+    <Afflictions file="%ModDir%/Hungry Europans/Content/Afflictions/DLCAfflictions.xml" />
+  </FileGroup>
   <Afflictions file="%ModDir%/Hungry Europans/Content/Afflictions/FoodBuffs.xml" />
   <Afflictions file="%ModDir%/Hungry Europans/Content/Afflictions/MiscAfflictions.xml" />
   <Afflictions file="%ModDir%/Hungry Europans/Content/Afflictions/NeedsAfflictions.xml" />
@@ -500,16 +502,4 @@
   <ContainerTag file="%ModDir%/the void traitor pack/ContainerTags.xml" />
   <RandomEvents file="%ModDir%/Sounds/Station/Alerts.xml" />
   <RandomEvents file="%ModDir%/Sounds/Station/Nuclear/NuclearEvents.xml" />
-  <Item file="%ModDir%/NTCS Nanite Integration/XML/items.xml" />
-  <Afflictions file="%ModDir%/NTCS Nanite Integration/XML/afflictions.xml" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/buffAtlas.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/itemAtlas.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/naniteBatteryImplant.png" />
-  <Other file="%ModDir%/NTCS Nanite Integration/Images/emergencyEnergyInjection.png" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/English.xml" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/French.xml" />
-  <Text file="%ModDir%/NTCS Nanite Integration/Localization/Russian.xml" />
-  <Other file="%ModDir%/ModConfig.xml" />
-  <Item file="%ModDir%/Neurotrauma/MedicalItems.xml" />
-  <Afflictions file="%ModDir%/Neurotrauma/MedicalAfflictions.xml" />
 </contentpackage>
