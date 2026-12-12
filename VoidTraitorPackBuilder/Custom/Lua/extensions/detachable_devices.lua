@@ -96,6 +96,12 @@ for prefab in ItemPrefab.Prefabs do
         root.AddFirst(body)
         root.Add(holdable)
         added[prefab.Identifier.Value] = { body, holdable }
+        -- Holdable makes MiniMap require a picker even when the monitor is on the wall.
+        if CLIENT and prefab.Identifier.Value == "statusmonitor" then
+            local map = prefab.ConfigElement.GetChildElement("MiniMap")
+            map.Element.SetAttributeValue("isusableoutsideplayersub", "true")
+            table.insert(added[prefab.Identifier.Value], map.GetAttribute("isusableoutsideplayersub"))
+        end
     end
 end
 
