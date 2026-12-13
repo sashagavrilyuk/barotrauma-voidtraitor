@@ -692,13 +692,14 @@ function Common.IsConnected()
 end
 
 -- How far above the bottom edge the spectator windows' buttons go: on the chat input's row, or above an admin
--- ghost's hotbar.
+-- ghost's hotbar. The hotbar is the lowest row of slots; the prosthetic slots sit higher, in the health window,
+-- once it has been opened.
 function Common.GetBottomButtonLift()
     local _, height = Common.GetScreenSize()
     if not Common.IsAdminGhost() then return height - Game.Client.ChatBox.InputBox.Rect.Bottom end
-    local top = height
+    local top = 0
     for position in Character.Controlled.Inventory.SlotPositions do
-        if position.Y > height / 2 and position.Y < top then top = position.Y end
+        if position.Y > top then top = position.Y end
     end
     return math.floor(height - top) + Common.GetGap()
 end
