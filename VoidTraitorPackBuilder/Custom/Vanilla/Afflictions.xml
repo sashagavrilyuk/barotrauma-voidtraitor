@@ -245,5 +245,12 @@
       </Periodiceffect>
       <icon texture="Content/UI/MainIconsAtlas.png" sourcerect="0,640,128,128" color="60,107,195,255" origin="0,0" />
     </AfflictionHusk>
+    <!-- Hungry Europans' stun (up to 120, icon from 15) without its black pass-out overlay, so the client's stun view stays visible -->
+    <Stun name="Stun" identifier="stun" description="The patient is dazed and unresponsive." type="stun" limbspecific="false" indicatorlimb="Head" activationthreshold="0.0" showiconthreshold="15" maxstrength="120">
+      <Description textidentifier="afflictiondescription.stun" target="OtherCharacter" />
+      <Description textidentifier="afflictiondescription.stun.self" target="Self" />
+      <Effect minstrength="0" maxstrength="100" minvitalitydecrease="0" maxvitalitydecrease="0" strengthchange="-1.0" />
+      <icon texture="Content/UI/MainIconsAtlas.png" sourcerect="128,640,128,128" color="195,177,60,255" origin="0,0" />
+    </Stun>
   </Override>
 </Afflictions>
