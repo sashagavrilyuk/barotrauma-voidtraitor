@@ -22,43 +22,50 @@ local function getUtf8CharSize(value, index)
 end
 
 extension.Init = function ()
-    local descriptor
-    if LuaUserData.IsRegistered("Barotrauma.Steam.SteamManager") then
-        descriptor = Descriptors["Barotrauma.Steam.SteamManager"]
-    else
-        descriptor = LuaUserData.RegisterType("Barotrauma.Steam.SteamManager")
+    if not LuaUserData.IsRegistered("Steamworks.SteamServer") then
+        LuaUserData.RegisterType("Steamworks.SteamServer")
     end
 
-    LuaUserData.MakeMethodAccessible(
-        descriptor,
-        "SetServerListInfo",
-        {"Barotrauma.Identifier", "System.Object"}
-    )
-
-    local steamManager = LuaUserData.CreateStatic("Barotrauma.Steam.SteamManager")
+    local steamServer = LuaUserData.CreateStatic("Steamworks.SteamServer")
+    local publishing = false
     local logged = false
 
     Hook.Patch(
         "Traitormod.ServerMessageUTF8Fix",
-        "Barotrauma.Steam.SteamManager",
-        "SetServerListInfo",
-        {"Barotrauma.Identifier", "System.Object"},
+        "Steamworks.SteamServer",
+        "SetKey",
+        {"System.String", "System.String"},
         function (_, ptable)
-            local key = ptable["key"]
-            if key == nil or tostring(key) ~= "message" then return end
+            if publishing then return end
 
-            local value = ptable["value"]
+            local key = ptable["Key"] or ptable["key"]
+            if key == nil then return end
+
+            if key ~= "message" and key ~= "message0" then
+                if string.match(key, "^message%d+$") then
+                    ptable.PreventExecution = true
+                end
+                return
+            end
+
+            local value = (Game.ServerSettings and Game.ServerSettings.ServerMessageText)
+                or ptable["Value"]
+                or ptable["value"]
+                or ""
+
             local chunkStart = 1
             local charIndex = 1
             local chunkBytes = 0
             local chunkIndex = 0
 
+            publishing = true
+
             while charIndex <= #value do
                 local charBytes, charLength = getUtf8CharSize(value, charIndex)
 
                 if chunkBytes + charBytes > 127 then
-                    steamManager.SetServerListInfo(
-                        Identifier("message" .. chunkIndex),
+                    steamServer.SetKey(
+                        "message" .. chunkIndex,
                         string.sub(value, chunkStart, charIndex - 1)
                     )
                     chunkIndex = chunkIndex + 1
@@ -71,14 +78,12 @@ extension.Init = function ()
             end
 
             if chunkStart <= #value then
-                steamManager.SetServerListInfo(
-                    Identifier("message" .. chunkIndex),
-                    string.sub(value, chunkStart)
-                )
+                steamServer.SetKey("message" .. chunkIndex, string.sub(value, chunkStart))
                 chunkIndex = chunkIndex + 1
             end
 
-            steamManager.SetServerListInfo(Identifier("message" .. chunkIndex), "")
+            steamServer.SetKey("message" .. chunkIndex, "")
+            publishing = false
             ptable.PreventExecution = true
 
             if not logged then
