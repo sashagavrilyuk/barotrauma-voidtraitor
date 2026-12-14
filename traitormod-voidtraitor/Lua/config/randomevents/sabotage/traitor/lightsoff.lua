@@ -16,6 +16,8 @@ event.Start = function ()
         local c = v.GetComponentString('LightComponent')
         if c and not v.Prefab.CanBeBought then
             Timer.Wait(function ()
+                -- the round can end before the delay, and its items are removed with it
+                if v.Removed then return end
                 event.ColorsToRevert[v] = c.LightColor
                 c.LightColor = Color(0, 0, 0, 128)
                 local prop = c.SerializableProperties[Identifier("LightColor")]
@@ -36,6 +38,7 @@ end
 event.End = function ()
     for k, v in pairs(event.ColorsToRevert) do
         Timer.Wait(function ()
+            if k.Removed then return end
             local c = k.GetComponentString('LightComponent')
             c.LightColor = v
             local prop = c.SerializableProperties[Identifier("LightColor")]
