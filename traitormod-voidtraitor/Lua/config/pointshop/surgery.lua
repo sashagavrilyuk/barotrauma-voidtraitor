@@ -81,30 +81,6 @@ category.Products = {
         Price = 750,
         Limit = 2,
         Items = {"cyberarm"}
-    },
-	
-    {
-        Price = 350,
-        Limit = 2,
-        Items = {"llegp"}
-    },
-	
-    {
-        Price = 350,
-        Limit = 2,
-        Items = {"rlegp"}
-    },
-	
-    {
-        Price = 350,
-        Limit = 2,
-        Items = {"rarmp"}
-    },
-	
-    {
-        Price = 350,
-        Limit = 2,
-        Items = {"larmp"}
     }
 }
 

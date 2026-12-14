@@ -128,7 +128,6 @@ config.Cargo = {
         } },
         { Text = "CoalitionGiftBurns", Orders = {
             { Category = "medical", Identifier = "ointment", Quantity = 1 },
-            { Category = "medical", Identifier = "skinaid", Quantity = 1 },
         } },
         { Text = "CoalitionGiftBiomass", Orders = {
             { Category = "biomass", Identifier = "vt_biomass", Quantity = 1 },

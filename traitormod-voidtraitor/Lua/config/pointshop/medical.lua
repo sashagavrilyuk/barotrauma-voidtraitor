@@ -105,12 +105,6 @@ category.Products = {
         Limit = 4,
         Items = {"ointment", "ointment", "ointment", "ointment"}
     },
-
-    {
-        Price = 75,
-        Limit = 4,
-        Items = {"skinaid", "skinaid", "skinaid", "skinaid"}
-    },
     
     {
         Price = 75,
