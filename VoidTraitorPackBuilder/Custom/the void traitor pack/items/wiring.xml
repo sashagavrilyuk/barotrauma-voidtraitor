@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Items>
+  <Item identifier="vt_wirecutters" category="Equipment" tags="smallitem,simpletool,tool" scale="0.5" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light">
+    <Fabricate suitablefabricators="fabricator,vt_engitechfab" requiredtime="10">
+      <RequiredItem identifier="iron" amount="2" />
+    </Fabricate>
+    <InventoryIcon texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="0,0,96,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="0,0,96,64" depth="0.55" origin="0.5,0.5" />
+    <Body width="66" height="26" density="25" />
+    <Holdable slots="Any,RightHand,LeftHand" handle1="-16,0" holdangle="20" msg="ItemMsgPickUpSelect" />
+  </Item>
+  <Item identifier="vt_powerjoint" category="Electrical" tags="junctionbox" scale="0.5">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,0,32,32" depth="0.8" origin="0.5,0.5" />
+    <PowerTransfer CanBeOverloaded="false" FireProbability="0" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <output name="power" displayname="connection.power" maxwires="3" />
+    </ConnectionPanel>
+  </Item>
+  <Item identifier="vt_signaljoint" category="Electrical" scale="0.5">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="128,0,32,32" depth="0.8" origin="0.5,0.5" />
+    <PowerTransfer CanBeOverloaded="false" FireProbability="0" />
+    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
+      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
+      <RequiredItem items="screwdriver" type="Equipped" />
+      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="3" />
+    </ConnectionPanel>
+  </Item>
+  <Item identifier="vt_wireend" category="Electrical" scale="0.5" hideinmenus="true">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,32,32,32" depth="0.79" origin="0.5,0.5" />
+    <ConnectionPanel>
+      <output name="power" displayname="connection.power" maxwires="1" />
+      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="1" />
+    </ConnectionPanel>
+  </Item>
+</Items>

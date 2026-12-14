@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="Russian" translatedname="Русский">
+  <entityname.vt_wirecutters>Кусачки</entityname.vt_wirecutters>
+  <entitydescription.vt_wirecutters>ЛКМ по подсвеченному проводу вырезает кусок. Чтобы срастить концы, возьмите провод и нажмите на место разрыва.</entitydescription.vt_wirecutters>
+  <entityname.vt_powerjoint>Силовая муфта</entityname.vt_powerjoint>
+  <entityname.vt_signaljoint>Сигнальная муфта</entityname.vt_signaljoint>
+  <entityname.vt_wireend>Обрыв провода</entityname.vt_wireend>
+</infotexts>

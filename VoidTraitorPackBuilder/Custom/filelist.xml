@@ -65,6 +65,8 @@
   <Text file="%ModDir%/the void traitor pack/CommunicationsText.xml" />
   <Item file="%ModDir%/the void traitor pack/items/powercontroller.xml" />
   <Text file="%ModDir%/the void traitor pack/PowerControllerText.xml" />
+  <Item file="%ModDir%/the void traitor pack/items/wiring.xml" />
+  <Text file="%ModDir%/the void traitor pack/WiringText.xml" />
   <Item file="%ModDir%/the void traitor pack/items/radio.xml" />
   <Text file="%ModDir%/the void traitor pack/RadioText.xml" />
   <Item file="%ModDir%/the void traitor pack/items/research.xml" />

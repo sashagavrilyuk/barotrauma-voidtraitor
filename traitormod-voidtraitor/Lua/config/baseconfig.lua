@@ -3,6 +3,7 @@
 
 local config = {}
 config.DebugLogs = true
+config.Wiring = { SpoolMeters = 10, CutMeters = 0.5 }
 
 ----- USER FEEDBACK -----
 config.Languages = {

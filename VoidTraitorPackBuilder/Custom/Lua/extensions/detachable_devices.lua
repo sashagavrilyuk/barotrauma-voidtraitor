@@ -58,6 +58,7 @@ for prefab in ItemPrefab.Prefabs do
 end
 
 local function isDevice(prefab)
+    if prefab.Identifier.Value == "vt_powerjoint" or prefab.Identifier.Value == "vt_signaljoint" then return false end
     if spawnedByEffects[string.lower(prefab.Identifier.Value)] then return false end
     local config = prefab.ConfigElement
     local category = string.lower(config.GetAttributeString("category", ""))
