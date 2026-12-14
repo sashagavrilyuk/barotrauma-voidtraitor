@@ -25,6 +25,8 @@ sb.UpdateLobby = function(submarineInfo)
 
     for _, client in pairs(Client.ClientList) do
         client.LastRecvLobbyUpdate = 0
+        -- the submarine list is only sent with the initial lobby update
+        client.InitialLobbyUpdateSent = false
         Networking.ClientWriteLobby(client)
     end
 end
