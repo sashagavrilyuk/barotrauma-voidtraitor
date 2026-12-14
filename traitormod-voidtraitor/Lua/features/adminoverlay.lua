@@ -1,6 +1,6 @@
 -- Admin overlay like Space Station 14's: an admin who turns it on (!aoverlay or the admin menu) sees above every living
 -- human and every character a player controls who controls it, its job (a Station player's role) and its antagonist
--- role. The admin's client draws them with the name and health it knows itself (Void traitor pack-1.15:
+-- role. The admin's client draws them with the name and health it knows itself (Void traitor pack:
 -- Lua/client/adminoverlay.lua); roles are hidden information, so they go only to the admins who asked.
 local overlay = {}
 

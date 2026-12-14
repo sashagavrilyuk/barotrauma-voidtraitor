@@ -1,4 +1,4 @@
--- Throwing and placing any item (client half: Void traitor pack-1.15 Lua/client/throwing.lua). F starts winding up the
+-- Throwing and placing any item (client half: Void traitor pack Lua/client/throwing.lua). F starts winding up the
 -- item in hand, or the one under the cursor in the inventory, and the left mouse button throws it; X reaches out with
 -- it the same way and the left mouse button lets it go where the hand is. Grenades and other items the game throws
 -- itself keep its controls, but the longer the player aims before throwing, the farther they fly. A thrown item flies

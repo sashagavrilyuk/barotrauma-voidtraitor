@@ -2,7 +2,7 @@
 -- headset talks and listens on a channel while it holds the key too: the common key, a department key, or a blank key
 -- set to a channel of its own. Unlike vanilla radios, which hear only the channel they are tuned to, a headset hears
 -- all of its keys' channels at once. A player talks on a channel by tuning the headset to it, which the client's chat
--- mode list does (Void traitor pack-1.15: Lua/client/radio.lua); its tickboxes turn hearing a channel's voice or text
+-- mode list does (Void traitor pack: Lua/client/radio.lua); its tickboxes turn hearing a channel's voice or text
 -- off. Admin ghosts hear every channel a server opens.
 local radio = {}
 Traitormod.StationRadio = radio

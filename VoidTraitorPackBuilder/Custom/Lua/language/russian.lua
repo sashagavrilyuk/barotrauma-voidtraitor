@@ -1,4 +1,4 @@
--- Тексты клиентского интерфейса. Сообщения сервера лежат в traitormod-voidtraitor-1.15/Lua/language/russian/.
+-- Тексты клиентского интерфейса. Сообщения сервера лежат в traitormod-voidtraitor/Lua/language/russian/.
 
 local language = {}
 
