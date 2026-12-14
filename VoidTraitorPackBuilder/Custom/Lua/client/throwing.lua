@@ -3,9 +3,9 @@ if SERVER then return end
 -- Client half of throwing and placing (traitormod Lua/features/throwing.lua). F starts winding up the items in the
 -- hands, or the one under the cursor in the inventory, and the left mouse button throws them; X reaches out with them
 -- the same way and the left mouse button lets them go where they are. F, X or the right mouse button cancels.
--- Grenades and other items the game throws itself keep its controls, but the longer the player aims before throwing,
--- the farther they fly. The server decides what happens; this file sends the keys, draws the own trajectories and moves
--- the arms of every nearby character the server reports.
+-- Grenades and other items the game throws itself keep its controls and swing, but leave from the hand along the same
+-- arc to the point aimed at. The server decides what happens; this file sends the keys, draws the own trajectories and
+-- moves the arms of every nearby character the server reports.
 local NET_REQUEST = "VoidTraitor_Throw"
 local NET_STATE = "VoidTraitor_ThrowState"
 local THINK_HOOK = "VoidTraitor.Throwing"
@@ -42,11 +42,17 @@ local REST_SPEED_SQUARED = 0.01
 local FLIGHT_MIN_TIME = 0.3
 -- after the click a grenade still finishes the game's swing before it leaves the hand
 local GRENADE_SWING_TIME = 1
--- Throwable: the impulse is the throw force times 3 per unit of mass, and up to 70% weaker when aiming down
+-- Throwable: the impulse is the throw force times 3 per unit of mass
 local GRENADE_IMPULSE = 3
-local GRENADE_DOWN_PENALTY = 0.7
--- the server rebuilds a client's cursor this far from the shoulder along the aim angle it gets (CharacterNetworking)
-local SYNCED_CURSOR_DISTANCE = 500
+-- a ceiling is looked for this far (m) above points this far (m) apart along the way, as far as MAX_CEILING_POINTS go,
+-- so that a door's lintel is not missed; a thrown item stays CEILING_MARGIN (m) below it
+local CEILING_SEARCH = 10
+local CEILING_SPACING = 0.25
+local MAX_CEILING_POINTS = 48
+local CEILING_MARGIN = 0.1
+-- under a ceiling the arc gets flatter by this angle at a time; throws less than MIN_ACROSS (m) across stay as they are
+local ANGLE_STEP = math.rad(2)
+local MIN_ACROSS = 0.1
 local TRAJECTORY_STEP = 0.05
 -- the physics world's step, which applies gravity and then the body's damping
 local PHYSICS_STEP = 1 / 60
@@ -74,7 +80,8 @@ local own = nil
 local lastStart = -COOLDOWN
 -- the click that threw or placed keeps away from the game until the button is released
 local holdingClick = false
--- the own grenade while aiming: { Item, Throwable, BaseForce, Start, Charge, Thrown }; Charge is fixed by the click
+-- the own grenade while aiming: { Item, Throwable, Start, Charge, Thrown, Target, Hand }; the click fixes Charge,
+-- Thrown and Target, and Hand follows the hand until the grenade leaves it
 local aim = nil
 -- thrown item -> { CollidesWith, Since }
 local flying = {}
@@ -111,19 +118,80 @@ local function windUp(charge)
     return MIN_CHARGE + (1 - MIN_CHARGE) * charge
 end
 
+-- The height (m) above the start of a flight with this velocity once it is across (m) from the start, slowed by the
+-- body's damping as the physics does it; nil when it never gets that far.
+local function heightAt(vx, vy, across, damping)
+    local g = -GRAVITY
+    if damping < 0.001 then
+        local time = across / vx
+        return vy * time - g * time * time / 2
+    end
+    local slowed = damping * across / vx
+    if slowed >= 1 then return nil end
+    local time = -math.log(1 - slowed) / damping
+    return (vy + g / damping) * slowed / damping - g * time / damping
+end
+
+-- Whether a throw at this speed and angle passes below every ceiling, given as { Across, Room } in m from the start.
+local function clearsCeilings(speed, angle, ceilings, damping)
+    local vx, vy = speed * math.cos(angle), speed * math.sin(angle)
+    for _, ceiling in ipairs(ceilings) do
+        local height = heightAt(vx, vy, ceiling.Across, damping)
+        if height ~= nil and height > ceiling.Room then return false end
+    end
+    return true
+end
+
+-- The speed (m/s) a throw at this angle needs to reach the point across and up (m) from the start, made up for the
+-- body's damping over the time it takes, as far as maxSpeed allows.
+local function speedAt(angle, across, up, maxSpeed, damping)
+    local speed = across / math.cos(angle) * math.sqrt(-GRAVITY / (2 * (across * math.tan(angle) - up)))
+    local time = across / (speed * math.cos(angle))
+    return math.min(speed / math.max(0.5, 1 - damping * time / 2), maxSpeed)
+end
+
 -- The velocity (m/s) of the gentlest throw from start that reaches target (world positions): the nearer the point, the
 -- softer the throw. It leaves half way between straight up and the point, at the speed that needs, made up for the
 -- body's damping (an item's lineardamping) over the time it takes; the wind-up only limits that speed, and a point
--- beyond it is fallen short of.
-local function launchVelocity(start, target, maxSpeed, damping)
+-- beyond it is fallen short of. Where that arc would touch a ceiling (ceilingsAlong) it gets flatter and the throw
+-- harder until it passes below.
+local function launchVelocity(start, target, maxSpeed, damping, ceilings)
     local offset = ConvertUnits.ToSimUnits(target - start)
+    local across = math.abs(offset.X)
     local rise = offset.Y + offset.Length()
-    local angle = math.atan2(rise, math.abs(offset.X))
+    local angle = math.atan2(rise, across)
     local speed = math.sqrt(-GRAVITY * rise)
-    local across = speed * math.cos(angle)
-    local time = across > 0.01 and math.abs(offset.X) / across or speed * math.sin(angle) / -GRAVITY
+    local acrossSpeed = speed * math.cos(angle)
+    local time = acrossSpeed > 0.01 and across / acrossSpeed or speed * math.sin(angle) / -GRAVITY
     speed = math.min(speed / math.max(0.5, 1 - damping * time / 2), maxSpeed)
+    if across > MIN_ACROSS then
+        local lowest = math.atan2(offset.Y, across)
+        while angle - ANGLE_STEP > lowest and not clearsCeilings(speed, angle, ceilings, damping) do
+            angle = angle - ANGLE_STEP
+            speed = speedAt(angle, across, offset.Y, maxSpeed, damping)
+        end
+    end
     return Vector2((offset.X >= 0 and 1 or -1) * math.cos(angle), math.sin(angle)) * speed
+end
+
+-- The room (m) from the start's height up to the ceiling at points along the way to target, less half the item and a
+-- margin, as { Across, Room } from the start; points with no ceiling within CEILING_SEARCH are left out. The server
+-- asks the same.
+local function ceilingsAlong(character, start, target, item)
+    local offset = character.Submarine ~= nil and character.Submarine.SimPosition or Vector2(0, 0)
+    local from = ConvertUnits.ToSimUnits(start) - offset
+    local across = ConvertUnits.ToSimUnits(target.X - start.X)
+    local below = ConvertUnits.ToSimUnits(math.max(item.Rect.Width, item.Rect.Height)) / 2 + CEILING_MARGIN
+    local ceilings = {}
+    local side = across >= 0 and 1 or -1
+    for step = 1, math.min(math.floor(math.abs(across) / CEILING_SPACING), MAX_CEILING_POINTS) do
+        local point = from + Vector2(side * step * CEILING_SPACING, 0)
+        if Submarine.PickBody(point, point + Vector2(0, CEILING_SEARCH), nil, flightCollisions) ~= nil then
+            ceilings[#ceilings + 1] = {
+                Across = step * CEILING_SPACING, Room = Submarine.LastPickedPosition.Y - from.Y - below }
+        end
+    end
+    return ceilings
 end
 
 local function throwSpeed(character, item, charge)
@@ -138,19 +206,34 @@ local function aimDirection(character)
     return Vector2.Normalize(direction)
 end
 
--- The speed the game's own throw gives a grenade with this force: from the body's centre towards the cursor the server
--- rebuilt from the aim angle, weaker when aiming down (Throwable.Update).
-local function grenadeVelocity(character, force)
-    local cursor = character.AnimController.AimSourceWorldPos + aimDirection(character) * SYNCED_CURSOR_DISTANCE
-    local direction = Vector2.Normalize(cursor - character.WorldPosition)
-    if direction.Y < 0 then force = force * (1 + direction.Y * GRENADE_DOWN_PENALTY) end
-    return direction * (force * GRENADE_IMPULSE)
+-- Where the server lets an item go that is at this point in the hand: there, or at the shoulder when a wall is in
+-- between.
+local function handStart(character, point)
+    local target = ConvertUnits.ToSimUnits(point)
+    if character.Submarine ~= nil then target = target - character.Submarine.SimPosition end
+    if Submarine.PickBody(character.SimPosition, target, nil, Physics.CollisionWall) ~= nil then
+        return character.AnimController.AimSourceWorldPos
+    end
+    return point
 end
 
--- Where the game's swing lets a grenade go: its aim position in front of the shoulder.
-local function grenadeStart(character, throwable)
-    local anim = character.AnimController
-    return anim.AimSourceWorldPos + Vector2(anim.Dir * throwable.AimPos.X, throwable.AimPos.Y)
+-- The fastest a grenade may leave for this wind-up: what the game's throw gives it at full force.
+local function grenadeSpeed(throwable, charge)
+    return throwable.ThrowForce * GRENADE_IMPULSE * windUp(charge)
+end
+
+-- The game lets the own grenade go from the hand straight towards the cursor at full force, on this client as on the
+-- server; both put it back where the hand last held it and send it along the arc to the point aimed at, so the own
+-- screen agrees.
+local function launchGrenade(character, state)
+    local item = state.Item
+    local start = handStart(character, state.Hand)
+    local velocity = launchVelocity(start, state.Target, grenadeSpeed(state.Throwable, state.Charge),
+        item.body.FarseerBody.LinearDamping, ceilingsAlong(character, start, state.Target, item))
+    local position = ConvertUnits.ToSimUnits(start)
+    if character.Submarine ~= nil then position = position - character.Submarine.SimPosition end
+    item.SetTransform(position, 0)
+    item.body.LinearVelocity = velocity
 end
 
 local function chargeOf(state, now)
@@ -181,6 +264,14 @@ local function sendRelease(points, target)
         message.WriteSingle(point.X)
         message.WriteSingle(point.Y)
     end
+    message.WriteSingle(target.X)
+    message.WriteSingle(target.Y)
+    Networking.Send(message)
+end
+
+local function sendAimThrow(target)
+    local message = Networking.Start(NET_REQUEST)
+    message.WriteByte(ACTION_AIM_THROW)
     message.WriteSingle(target.X)
     message.WriteSingle(target.Y)
     Networking.Send(message)
@@ -286,13 +377,7 @@ end
 
 -- Where the server lets a thrown item go: from the hand, or from the shoulder when a wall is in between.
 local function throwStart(character, item)
-    local point = itemPoint(character, item)
-    local target = ConvertUnits.ToSimUnits(point)
-    if character.Submarine ~= nil then target = target - character.Submarine.SimPosition end
-    if Submarine.PickBody(character.SimPosition, target, nil, Physics.CollisionWall) ~= nil then
-        return character.AnimController.AimSourceWorldPos
-    end
-    return point
+    return handStart(character, itemPoint(character, item))
 end
 
 local function finish(character, now)
@@ -373,36 +458,38 @@ local function updateFlying(now)
     end
 end
 
-local function endAim()
-    if not aim.Item.Removed then aim.Throwable.ThrowForce = aim.BaseForce end
-    aim = nil
-end
-
--- While the player aims a grenade, the game's own throw gets the force of the wind-up so far and the click fixes it.
--- Setting it here keeps the own client's copy of the throw in step with the server.
+-- The click fixes the wind-up and the point aimed at; when the game lets the grenade go, it is sent along the arc to
+-- that point, as the server does.
 local function updateAim(character, now)
     if aim == nil then
         if not character.IsKeyDown(InputType.Aim) or not character.CanAim then return end
         local item, throwable = heldThrowable(character)
         if item == nil then return end
-        aim = { Item = item, Throwable = throwable, BaseForce = throwable.ThrowForce, Start = now }
+        aim = { Item = item, Throwable = throwable, Start = now }
         send(ACTION_AIM, item)
         return
     end
-    if aim.Item.Removed or not isHeld(character, aim.Item) then
-        endAim()
+    if aim.Item.Removed then
+        aim = nil
     elseif aim.Charge ~= nil then
-        if now - aim.Thrown > GRENADE_SWING_TIME then endAim() end
-    elseif not character.IsKeyDown(InputType.Aim) then
-        endAim()
-        send(ACTION_AIM_END)
-    else
-        local charge = chargeOf(aim, now)
-        if character.IsKeyDown(InputType.Shoot) then
-            aim.Charge, aim.Thrown = charge, now
-            send(ACTION_AIM_THROW)
+        if not isHeld(character, aim.Item) then
+            -- a grenade the game has just thrown moves; one dropped any other way lies still
+            if aim.Item.ParentInventory == nil and aim.Item.body.LinearVelocity.LengthSquared() > 1 then
+                launchGrenade(character, aim)
+            end
+            aim = nil
+        elseif now - aim.Thrown > GRENADE_SWING_TIME then
+            aim = nil
+        else
+            aim.Hand = aim.Item.WorldPosition
         end
-        aim.Throwable.ThrowForce = aim.BaseForce * windUp(charge)
+    elseif not isHeld(character, aim.Item) or not character.IsKeyDown(InputType.Aim) then
+        aim = nil
+        send(ACTION_AIM_END)
+    elseif character.IsKeyDown(InputType.Shoot) then
+        aim.Charge, aim.Thrown, aim.Target = chargeOf(aim, now), now, character.CursorWorldPosition
+        aim.Hand = aim.Item.WorldPosition
+        sendAimThrow(aim.Target)
     end
 end
 
@@ -414,8 +501,8 @@ local function think()
     if character ~= nil then
         updateKeys(character, now)
         updateAim(character, now)
-    elseif aim ~= nil then
-        endAim()
+    else
+        aim = nil
     end
     if next(flying) ~= nil then updateFlying(now) end
 end
@@ -499,11 +586,16 @@ Hook.Patch(PATCH_ID, "Barotrauma.CharacterHUD", "Draw", function (instance, ptab
             local start = throwStart(character, item)
             local damping = item.body.FarseerBody.LinearDamping
             drawTrajectory(spriteBatch, cam, character, start,
-                launchVelocity(start, character.CursorWorldPosition, throwSpeed(character, item, charge), damping), damping)
+                launchVelocity(start, character.CursorWorldPosition, throwSpeed(character, item, charge), damping,
+                    ceilingsAlong(character, start, character.CursorWorldPosition, item)), damping)
         end
     elseif aiming then
-        drawTrajectory(spriteBatch, cam, character, grenadeStart(character, aim.Throwable),
-            grenadeVelocity(character, aim.Throwable.ThrowForce), aim.Item.body.FarseerBody.LinearDamping)
+        local start = handStart(character, aim.Item.WorldPosition)
+        local damping = aim.Item.body.FarseerBody.LinearDamping
+        local speed = grenadeSpeed(aim.Throwable, chargeOf(aim, Timer.GetTime()))
+        drawTrajectory(spriteBatch, cam, character, start,
+            launchVelocity(start, character.CursorWorldPosition, speed, damping,
+                ceilingsAlong(character, start, character.CursorWorldPosition, aim.Item)), damping)
     end
 end, Hook.HookMethodType.Before)
 
