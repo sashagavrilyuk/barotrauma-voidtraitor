@@ -4,5 +4,7 @@
   <entitydescription.vt_wirecutters>ЛКМ по подсвеченному проводу вырезает кусок. Чтобы срастить концы, возьмите провод и нажмите на место разрыва.</entitydescription.vt_wirecutters>
   <entityname.vt_powerjoint>Силовая муфта</entityname.vt_powerjoint>
   <entityname.vt_signaljoint>Сигнальная муфта</entityname.vt_signaljoint>
-  <entityname.vt_wireend>Обрыв провода</entityname.vt_wireend>
+  <entityname.vt_wireend>Конец провода</entityname.vt_wireend>
+  <entityname.vt_powersplice>Стык проводов</entityname.vt_powersplice>
+  <entityname.vt_signalsplice>Стык проводов</entityname.vt_signalsplice>
 </infotexts>

@@ -7,31 +7,219 @@
     <InventoryIcon texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="0,0,96,64" origin="0.5,0.5" />
     <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="0,0,96,64" depth="0.55" origin="0.5,0.5" />
     <Body width="66" height="26" density="25" />
-    <Holdable slots="Any,RightHand,LeftHand" handle1="-16,0" holdangle="20" msg="ItemMsgPickUpSelect" />
+    <Holdable slots="Any,RightHand,LeftHand" handle1="-16,0" holdangle="20" msg="ItemMsgPickUpSelect">
+      <!-- The server sends this effect to every client when a cut is done; the game never fires OnSevered on a tool. -->
+      <StatusEffect type="OnSevered" target="This">
+        <Sound file="%ModDir%/Sounds/Wiring/wirecutter.ogg" range="500" />
+      </StatusEffect>
+    </Holdable>
   </Item>
   <Item identifier="vt_powerjoint" category="Electrical" tags="junctionbox" scale="0.5">
     <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,0,32,32" depth="0.8" origin="0.5,0.5" />
-    <PowerTransfer CanBeOverloaded="false" FireProbability="0" />
-    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
-      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
-      <RequiredItem items="screwdriver" type="Equipped" />
-      <output name="power" displayname="connection.power" maxwires="3" />
+    <ConnectionPanel>
+      <output name="power" displayname="connection.power" maxwires="5" />
     </ConnectionPanel>
   </Item>
   <Item identifier="vt_signaljoint" category="Electrical" scale="0.5">
     <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="128,0,32,32" depth="0.8" origin="0.5,0.5" />
     <PowerTransfer CanBeOverloaded="false" FireProbability="0" />
-    <ConnectionPanel selectkey="Action" canbeselected="true" msg="ItemMsgRewireScrewdriver" hudpriority="10">
-      <GuiFrame relativesize="0.2,0.32" minsize="400,350" maxsize="480,420" anchor="Center" style="ConnectionPanel" />
-      <RequiredItem items="screwdriver" type="Equipped" />
-      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="3" />
-    </ConnectionPanel>
-  </Item>
-  <Item identifier="vt_wireend" category="Electrical" scale="0.5" hideinmenus="true">
-    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,32,32,32" depth="0.79" origin="0.5,0.5" />
     <ConnectionPanel>
-      <output name="power" displayname="connection.power" maxwires="1" />
-      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="1" />
+      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="5" />
     </ConnectionPanel>
   </Item>
+  <!-- An open end shows only a tail that hangs and sways like the game's own unconnected wire; the client gives it
+       the wire's colour. Nothing to focus on, so no tooltip appears over it. -->
+  <Item identifier="vt_wireend" category="Electrical" scale="0.5" hideinmenus="true" interactdistance="0">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,32,32,32" depth="0.79" origin="0.5,0.5" />
+    <DecorativeSprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="161,1,5,50" depth="0.79" origin="0.5,0" scale="2" rotationanim="Sine" rotation="11.5" rotationspeed="114.6" />
+    <ConnectionPanel>
+      <output name="power" displayname="connection.power" maxwires="2" />
+      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="2" />
+    </ConnectionPanel>
+  </Item>
+  <!-- Two wires of different colours meet in a small sleeve; a third wire turns it into a joint. -->
+  <Item identifier="vt_powersplice" category="Electrical" scale="0.5" hideinmenus="true" interactdistance="0">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="170,2,20,20" depth="0.8" origin="0.5,0.5" />
+    <ConnectionPanel>
+      <output name="power" displayname="connection.power" maxwires="5" />
+    </ConnectionPanel>
+  </Item>
+  <Item identifier="vt_signalsplice" category="Electrical" scale="0.5" hideinmenus="true" interactdistance="0">
+    <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="170,2,20,20" depth="0.8" origin="0.5,0.5" />
+    <PowerTransfer CanBeOverloaded="false" FireProbability="0" />
+    <ConnectionPanel>
+      <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="5" />
+    </ConnectionPanel>
+  </Item>
+  <!-- Partial rolls of the same wire merge their length when one is dropped onto the other. -->
+  <Override>
+    <Item name="" identifier="wire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="210,215,218,255" InventoryIconColor="210,215,218,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" />
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="redwire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="254,23,17,255" InventoryIconColor="254,23,17,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true" />
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="bluewire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="51,121,173,255" InventoryIconColor="51,121,173,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true"/>
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="orangewire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="255,140,13,255" InventoryIconColor="255,140,13,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true" notpvp="true"/>
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="greenwire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="56,143,111,255" InventoryIconColor="56,143,111,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true" notpvp="true"/>
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="blackwire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="50,50,50,255" InventoryIconColor="50,50,50,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true" notpvp="true"/>
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+    <Item name="" identifier="brownwire" category="Electrical" Tags="smallitem,wire,electricalwire" maxstacksize="32" maxstacksizecharacterinventory="8" spritecolor="123,77,62,255" InventoryIconColor="123,77,62,255" canbepicked="true" cargocontaineridentifier="metalcrate" scale="0.5" impactsoundtag="impact_metal_light">
+      <Price baseprice="10">
+        <Price storeidentifier="merchantoutpost" />
+        <Price storeidentifier="merchantcity" sold="false"/>
+        <Price storeidentifier="merchantresearch" multiplier="1.25" />
+        <Price storeidentifier="merchantmilitary" />
+        <Price storeidentifier="merchantmine" />
+        <Price storeidentifier="merchantengineering" multiplier="0.9" />
+      </Price>
+      <PreferredContainer primary="engcab" amount="1" notcampaign="true" notpvp="true"/>
+      <PreferredContainer secondary="wreckengcab,abandonedengcab,pirateengcab,outpostengcab,beaconengcab" amount="1" spawnprobability="0.1" />
+      <Deconstruct time="1"/>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="5" amount="5">
+        <RequiredItem identifier="copper" />
+        <RequiredItem identifier="rubber" />
+      </Fabricate>
+      <Fabricate suitablefabricators="fabricator,electricianfabricator" requiredtime="1" amount="1" displayname="recolor">
+        <RequiredItem tag="electricalwire" description="fabricationdescription.anyelectricalwire"/>
+      </Fabricate>
+      <InventoryIcon texture="Content/Items/InventoryIconAtlas.png" sourcerect="448,64,64,64" origin="0.5,0.5" />
+      <Sprite texture="Content/Items/Electricity/signalcomp.png" depth="0.8" sourcerect="169,224,84,32" origin="0.5,0.5" />
+      <Body radius="14" width="60" density="15" />
+      <Holdable canbecombined="true" removeoncombined="true" slots="Any,RightHand,LeftHand" handle1="0,0" msg="ItemMsgPickUpSelect" />
+      <Wire />
+    </Item>
+  </Override>
 </Items>
