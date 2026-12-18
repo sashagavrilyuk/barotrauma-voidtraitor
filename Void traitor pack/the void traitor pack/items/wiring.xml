@@ -38,7 +38,7 @@
     </ConnectionPanel>
   </Item>
   <!-- Two wires of different colours meet in a small sleeve; a third wire turns it into a joint. -->
-  <Item identifier="vt_powersplice" category="Electrical" scale="0.5" hideinmenus="true" interactdistance="0">
+  <Item identifier="vt_powersplice" category="Electrical" tags="junctionbox" scale="0.5" hideinmenus="true" interactdistance="0">
     <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="170,2,20,20" depth="0.8" origin="0.5,0.5" />
     <ConnectionPanel>
       <output name="power" displayname="connection.power" maxwires="5" />
