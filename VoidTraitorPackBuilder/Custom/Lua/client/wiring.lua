@@ -26,6 +26,20 @@ local wireClass = LuaUserData.CreateStatic(wireType)
 local connectionType = "Barotrauma.Items.Components.Connection"
 local connection = LuaUserData.CreateStatic(connectionType)
 
+-- Variants switch with the game's own keys for the mode of the item in hand (N and M by default), as the sprayer's size
+-- does: the wheel zooms the free camera of the sub editor and of an admin ghost.
+local function switched()
+    local keys = GameSettings.CurrentConfig.KeyMap.Bindings
+    if keys[InputType.NextFireMode].IsHit() then return 1 end
+    if keys[InputType.PreviousFireMode].IsHit() then return -1 end
+    return 0
+end
+
+local function modeKeys()
+    local map = GameSettings.CurrentConfig.KeyMap
+    return map.KeyBindText(InputType.PreviousFireMode).Value .. "/" .. map.KeyBindText(InputType.NextFireMode).Value
+end
+
 -- Without a tool the server answers with its limits.
 local function send(item, choice)
     local msg = Networking.Start(net)
@@ -383,11 +397,7 @@ local function choose(cursor, user)
         return (a.rank or 0) < (b.rank or 0)
     end)
     if index > #hits then index = 1 end
-    if PlayerInput.MouseWheelUpClicked() then
-        index = index % #hits + 1
-    elseif PlayerInput.MouseWheelDownClicked() then
-        index = (index - 2) % #hits + 1
-    end
+    index = (index - 1 + switched()) % #hits + 1
     local hit = hits[index]
     if hit.takeAll then
         hit.hint = string.format(text.TakeAll, hit.total/100) .. "  ·  " .. hit.name
@@ -396,7 +406,7 @@ local function choose(cursor, user)
     else
         hit.hint = hit.points and hit.label .. "  ·  " .. hit.name or hit.label
     end
-    if #hits > 1 then hit.hint = hit.hint .. string.format(text.Cycle, index, #hits) end
+    if #hits > 1 then hit.hint = hit.hint .. string.format(text.Cycle, modeKeys(), index, #hits) end
     return hit
 end
 
@@ -412,7 +422,7 @@ local function straight(last, p)
     return Vector2(last.X, p.Y)
 end
 
--- While a wire is being run, the wheel offers a joint at the cursor, which ends the run there. It stands on the half
+-- While a wire is being run, the mode keys offer a joint at the cursor, which ends the run there. It stands on the half
 -- grid the game puts wire nodes on, anywhere with Alt held.
 local function placeHere(cursor, user, sub)
     local point = cursor - sub.DrawPosition - sub.HiddenSubPosition
@@ -427,7 +437,7 @@ local function placeHere(cursor, user, sub)
     end
     local pos = user.WorldPosition - sub.Position - sub.HiddenSubPosition
     local far = (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
-    return {item=tool, sub=sub, point=point, place=true, blocked=far, hint=far and text.PointBack or text.PlaceJoint}
+    return {item=tool, sub=sub, point=point, place=true, blocked=far, hint=string.format(far and text.PointBack or text.PlaceJoint, modeKeys())}
 end
 
 -- The hands work at the target for as long as the server takes to cut: they reach for it and a bar fills.
@@ -514,7 +524,7 @@ local function update()
     local pin = wire and (wire.Connections[1] or wire.Connections[2])
     if not pin then placing = false end
     if not target and pin and pin.Item.Submarine then
-        if PlayerInput.MouseWheelUpClicked() or PlayerInput.MouseWheelDownClicked() then placing = not placing end
+        if switched() ~= 0 then placing = not placing end
         if placing then target = placeHere(cursor, user, pin.Item.Submarine) end
     end
     if target then
@@ -717,7 +727,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
                 local used = w.Length + math.sqrt(delta.X*delta.X+delta.Y*delta.Y)
                 line(string.format(text.Route, used/100, math.max(0, available-used)/100), used > available and red or yellow)
                 line(text.Anchor, yellow)
-                if not target and not user.HasSelectedAnyItem then line(text.JointHint, yellow) end
+                if not target and not user.HasSelectedAnyItem then line(string.format(text.JointHint, modeKeys()), yellow) end
                 if count <= 1 and pin.Item.ID == placedJoints[#placedJoints] then line(text.UndoJoint, yellow) end
             end
         end

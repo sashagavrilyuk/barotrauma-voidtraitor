@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Items>
   <Item identifier="vt_wirecutters" category="Equipment" tags="smallitem,simpletool,tool" scale="0.5" cargocontaineridentifier="metalcrate" impactsoundtag="impact_metal_light">
+    <PreferredContainer primary="engcab" minamount="1" maxamount="2" spawnprobability="1" notcampaign="true" />
     <Fabricate suitablefabricators="fabricator,vt_engitechfab" requiredtime="10">
       <RequiredItem identifier="iron" amount="2" />
     </Fabricate>
