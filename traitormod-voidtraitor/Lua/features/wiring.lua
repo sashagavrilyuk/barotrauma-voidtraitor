@@ -74,9 +74,17 @@ local function budget(user, roll)
     return total
 end
 
--- Spawning straight into a full inventory would put the roll in a hand and push the held tool back into its pocket.
+-- A roll spawned in a free pocket is never seen falling out of the player. Spawned straight into an inventory without
+-- one, it would go to a hand and push the held tool back into its pocket, so then it is laid at the player's feet.
 local function spawnRoll(user, prefab, length)
-    Entity.Spawner.AddItemToSpawnQueue(prefab, user.Position, user.Submarine, prefab.Health * length / spool, nil, function(item)
+    local condition, inventory = prefab.Health * length / spool, user.Inventory
+    -- InvSlotType.Any is a plain number in Lua and would pick IsSlotEmpty(int), so each pocket is checked by its index.
+    for i = 0, inventory.Capacity - 1 do
+        if inventory.SlotTypes[i + 1] == InvSlotType.Any and inventory.IsSlotEmpty(i) then
+            return Entity.Spawner.AddItemToSpawnQueue(prefab, inventory, condition, nil, nil, true, false, InvSlotType.Any)
+        end
+    end
+    Entity.Spawner.AddItemToSpawnQueue(prefab, user.Position, user.Submarine, condition, nil, function(item)
         if not user.Removed and user.Inventory.IsAnySlotAvailable(item) then
             user.Inventory.TryPutItem(item, user, {InvSlotType.Any})
         end
