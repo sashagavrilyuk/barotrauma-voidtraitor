@@ -1,6 +1,6 @@
-if SERVER or not Game.IsMultiplayer then return end
+if SERVER or not (Game.IsMultiplayer or Game.IsSubEditor) then return end
 
-local Common = select(2, ...)
+local packPath, Common = ...
 local text = Common.Language.Wiring
 local net = "VoidTraitor_Wiring"
 local inventory = LuaUserData.CreateStatic("Barotrauma.Inventory")
@@ -13,10 +13,17 @@ local green, yellow, red = Color(119, 245, 193), Color(255, 215, 116), Color(255
 local background = Color(10, 19, 24, 230)
 local ends = {vt_wireend = true, vt_powerjoint = true, vt_signaljoint = true, vt_powersplice = true, vt_signalsplice = true}
 local splices = {vt_powersplice = true, vt_signalsplice = true}
-local spool, gap, most, remove, cutTime, tool, target, notice, working, drag, pulled
+local spool, gap, most, remove, cutTime, tool, target, notice, working, drag, pulled, hovered
 local nearby, index, labels, placedJoints = {}, 1, {}, {}
 local nextScan, nextStock, requested, untilTime = 0, 0, 0, 0
-local supply, available, count, cutting, tapping, click, aside, placing, pressed
+local supply, available, count, cutting, tapping, click, aside, pressed
+local placing = 0
+-- The sub editor has no server: there the same choices are carried out on this client, without rolls or cutters.
+local editor
+if Game.IsSubEditor then
+    editor = assert(loadfile(packPath .. "/Lua/client/wiring_editor.lua"))({LINK = LINK, BLOCKED = BLOCKED, LIMIT = LIMIT, JOINT = JOINT, UNJOINT = UNJOINT})
+    gap = editor.gap
+end
 local wireType = "Barotrauma.Items.Components.Wire"
 local descriptor = LuaUserData.RegisterType(wireType)
 LuaUserData.MakeMethodAccessible(descriptor, "RoundNode")
@@ -40,8 +47,23 @@ local function modeKeys()
     return map.KeyBindText(InputType.PreviousFireMode).Value .. "/" .. map.KeyBindText(InputType.NextFireMode).Value
 end
 
+local function answer(code, amount)
+    nextScan, nextStock = 0, 0
+    -- A joint placed, made or cut in comes with its ID, so the right button can take it back.
+    if code == JOINT and (amount or 0) > 0 then placedJoints[#placedJoints + 1] = amount end
+    notice = code == CUT and string.format(text.Received, amount/100) or code == LINK and text.Done
+        or code == SHORT and text.Short or code == LIMIT and text.Limit or code == JOINT and text.Joint
+        or code == UNJOINT and (amount == 1 and text.SleeveRemoved or text.JointRemoved) or code == BUSY and text.Busy or text.Blocked
+    untilTime = Timer.GetTime() + 1.6
+end
+
 -- Without a tool the server answers with its limits.
 local function send(item, choice)
+    if editor then
+        local code, amount = editor.apply(item, choice)
+        if code then answer(code, amount) end
+        return
+    end
     local msg = Networking.Start(net)
     msg.WriteUInt16(item and item.ID or 0)
     msg.WriteUInt16(choice and choice.item.ID or 0)
@@ -68,13 +90,7 @@ Networking.Receive(net, function(msg)
         spool, gap, most, remove, cutTime = amount, msg.ReadUInt16(), msg.ReadUInt16(), msg.ReadUInt16(), msg.ReadUInt16() / 1000
         return
     end
-    nextScan, nextStock = 0, 0
-    -- A joint placed, made or cut in comes with its ID, so the right button can take it back.
-    if code == JOINT and amount > 0 then placedJoints[#placedJoints + 1] = amount end
-    notice = code == CUT and string.format(text.Received, amount/100) or code == LINK and text.Done
-        or code == SHORT and text.Short or code == LIMIT and text.Limit or code == JOINT and text.Joint
-        or code == UNJOINT and (amount == 1 and text.SleeveRemoved or text.JointRemoved) or code == BUSY and text.Busy or text.Blocked
-    untilTime = Timer.GetTime() + 1.6
+    answer(code, amount)
 end)
 
 local function inHand(i)
@@ -141,8 +157,10 @@ local function scan(user, wire)
     local pin = wire and (wire.Connections[1] or wire.Connections[2])
     local boat = user.Submarine or (pin and pin.Item.Submarine)
     local positions, groups = {}, {}
-    if not Submarine.VisibleEntities then return end
-    for i in Submarine.VisibleEntities do
+    -- The sub editor does not cull entities.
+    local list = editor and Item.ItemList or Submarine.VisibleEntities
+    if not list then return end
+    for i in list do
         local sub = i.Submarine
         if sub and (not boat or sub == boat) and i ~= tool and not i.Removed and not i.IsHidden and LuaUserData.IsTargetType(i, "Barotrauma.Item") then
             local pos = positions[sub]
@@ -209,8 +227,9 @@ local function scan(user, wire)
                         local points = {}
                         for p in w.GetNodes() do points[#points+1] = p end
                         local name = not side and text.Loose or side.IsPower and text.Power or text.Signal
-                        -- As with the vanilla wiring overlay, the devices at both ends show only through electrician's goggles.
-                        if connectionPanel.ShouldDebugDrawWiring and a and b then name = name .. "  " .. a.Item.Name .. " — " .. b.Item.Name end
+                        -- As with the vanilla wiring overlay, the devices at both ends show only through electrician's goggles,
+                        -- and always in the editor.
+                        if (editor or connectionPanel.ShouldDebugDrawWiring) and a and b then name = name .. "  " .. a.Item.Name .. " — " .. b.Item.Name end
                         local problem = w.Locked and text.Locked or nil
                         if not cutting and not problem then
                             -- A roll cuts a joint into the wire, with cutters in the other hand.
@@ -411,9 +430,9 @@ local function choose(cursor, user)
 end
 
 -- The game's free placement key (ShowInteractionLabels, Alt by default), which places an item being attached anywhere,
--- places the nodes of a run anywhere too.
+-- places the nodes of a run anywhere too. In the sub editor Alt is the game's ruler and Shift drops the grid.
 local function freeRun(w)
-    return w ~= nil and (w.Connections[1] == nil) ~= (w.Connections[2] == nil) and PlayerInput.KeyDown(InputType.ShowInteractionLabels)
+    return not editor and w ~= nil and (w.Connections[1] == nil) ~= (w.Connections[2] == nil) and PlayerInput.KeyDown(InputType.ShowInteractionLabels)
 end
 
 -- With Shift held a wire runs straight: the next point lines up with the last node across or down.
@@ -422,11 +441,12 @@ local function straight(last, p)
     return Vector2(last.X, p.Y)
 end
 
--- While a wire is being run, the mode keys offer a joint at the cursor, which ends the run there. It stands on the half
--- grid the game puts wire nodes on, anywhere with Alt held.
-local function placeHere(cursor, user, sub)
+-- While a wire is being run, the mode keys offer a joint at the cursor, which ends the run there, and in the sub editor
+-- also an open end, which finishes the wire. It stands on the half grid the game puts wire nodes on, anywhere with Alt
+-- held (Shift in the editor).
+local function placeHere(cursor, user, sub, asEnd)
     local point = cursor - sub.DrawPosition - sub.HiddenSubPosition
-    if not freeRun(tool.GetComponentString("Wire")) then
+    if not freeRun(tool.GetComponentString("Wire")) and not (editor and PlayerInput.IsShiftDown()) then
         local step = Submarine.GridSize.X / 2
         point = Vector2(math.floor(point.X / step + 0.5) * step, math.floor(point.Y / step + 0.5) * step)
     end
@@ -437,7 +457,62 @@ local function placeHere(cursor, user, sub)
     end
     local pos = user.WorldPosition - sub.Position - sub.HiddenSubPosition
     local far = (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
-    return {item=tool, sub=sub, point=point, place=true, blocked=far, hint=string.format(far and text.PointBack or text.PlaceJoint, modeKeys())}
+    local hint = editor and (asEnd and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or text.PlaceJoint
+    return {item=tool, sub=sub, point=point, place=true, placeEnd=asEnd, blocked=far, hint=string.format(hint, modeKeys())}
+end
+
+-- In the sub editor an empty hand points at a joint, sleeve or open end, or at a wire, and Delete takes it away. The
+-- editor does not cull entities, so the boat's items are looked through a few times a second, not every frame.
+local function hover(cursor)
+    local best, hit = math.huge, nil
+    for i in Item.ItemList do
+        local sub = i.Submarine
+        if sub and not i.Removed and not i.ParentInventory and not i.IsHidden then
+            local mouse = cursor - sub.DrawPosition - sub.HiddenSubPosition
+            local id = i.Prefab.Identifier.Value
+            if ends[id] then
+                local p = i.Position - sub.HiddenSubPosition
+                local d = (p.X-mouse.X)^2 + (p.Y-mouse.Y)^2
+                if d < 144 and d < best then
+                    best = d
+                    hit = {item=i, point=p, remove=true, hint=splices[id] and text.DeleteSleeve or id == "vt_wireend" and text.DeleteWire or text.DeleteJoint}
+                end
+            elseif i.HasTag("electricalwire") then
+                local w = i.GetComponentString("Wire")
+                if w.MinNodePosition.X <= mouse.X+8 and w.MaxNodePosition.X >= mouse.X-8
+                    and w.MinNodePosition.Y <= mouse.Y+8 and w.MaxNodePosition.Y >= mouse.Y-8 then
+                    local points = {}
+                    for p in w.GetNodes() do points[#points+1] = p end
+                    local p, _, d = locate(points, mouse)
+                    -- An end sitting on a wire wins over that wire.
+                    if p and d < 64 and d + 50 < best then
+                        best = d + 50
+                        hit = {item=i, point=p, points=points, remove=true, hint=text.DeleteWire}
+                    end
+                end
+            end
+        end
+    end
+    return hit
+end
+
+local function idle(user)
+    target = nil
+    if user.HasSelectedAnyItem or GUI.MouseOn or GUI.KeyboardDispatcher.Subscriber or not Game.SubEditorScreen.WiringMode then
+        hovered = nil
+        return
+    end
+    local now = Timer.GetTime()
+    if now >= nextScan then
+        hovered = hover(Game.SubEditorScreen.Cam.ScreenToWorld(PlayerInput.MousePosition))
+        nextScan = now + 0.1
+    end
+    if hovered and hovered.item.Removed then hovered = nil end
+    target = hovered
+    if target and PlayerInput.KeyHit(Keys.Delete) then
+        send(nil, target)
+        hovered, nextScan = nil, 0
+    end
 end
 
 -- The hands work at the target for as long as the server takes to cut: they reach for it and a bar fills.
@@ -447,6 +522,7 @@ local function work(hit, now)
 end
 
 local function update()
+    if editor then editor.update() end
     local user = Character.Controlled
     if not user or not user.Inventory then
         tool, target, drag = nil, nil, nil
@@ -464,17 +540,21 @@ local function update()
         if not PlayerInput.PrimaryMouseButtonHeld() then click = nil end
     end
     if tool ~= item then
-        tool, target, supply, placing, working, drag = item, nil, nil, false, nil, nil
+        tool, target, supply, placing, working, drag = item, nil, nil, 0, nil, nil
         nearby, index, nextScan, nextStock, placedJoints = {}, 1, 0, 0, {}
     end
     if not user.IsKeyDown(InputType.Aim) then pressed = nil end
     if not item then
-        if not click then Hook.Remove("think", "VoidTraitor.Wiring") end
+        if editor then
+            idle(user)
+        elseif not click then
+            Hook.Remove("think", "VoidTraitor.Wiring")
+        end
         return
     end
-    if not user.CanInteract or not Game.ServerSettings.AllowRewiring then target, drag = nil, nil return end
+    if not user.CanInteract or (not editor and not Game.ServerSettings.AllowRewiring) then target, drag = nil, nil return end
     local now = Timer.GetTime()
-    if not spool then
+    if not spool and not editor then
         if now >= requested then send(item) requested = now + 2 end
         return
     end
@@ -488,16 +568,16 @@ local function update()
     end
     local wire = tool.GetComponentString("Wire")
     cutting = not wire
-    if wire and now >= nextStock then
+    if wire and not editor and now >= nextStock then
         supplies(user)
         nextStock = now + 0.3
     end
     target = nil
     -- With an item in the other hand, a screwdriver for a panel say, wires show nothing; the ends of a wire stay usable.
-    -- Cutters next to a roll are there to cut a joint into a wire.
+    -- Cutters next to a roll are there to cut a joint into a wire; the editor needs no tool for it.
     aside = right ~= item and right or left ~= item and left
-    tapping = wire and aside and aside.Prefab.Identifier.Value == "vt_wirecutters"
-    local cursor = Game.GameScreen.Cam.ScreenToWorld(PlayerInput.MousePosition)
+    tapping = wire and (editor or aside and aside.Prefab.Identifier.Value == "vt_wirecutters")
+    local cursor = (editor and Game.SubEditorScreen or Game.GameScreen).Cam.ScreenToWorld(PlayerInput.MousePosition)
     -- Held down and moved along the wire, the cutters mark what they take, up to the longest cut, once let go.
     if drag then
         if PlayerInput.PrimaryMouseButtonHeld() and not drag.item.Removed then
@@ -522,10 +602,11 @@ local function update()
     -- A run placed freely offers no ends or wires, only a joint being placed.
     target = not freeRun(wire) and choose(cursor, user) or nil
     local pin = wire and (wire.Connections[1] or wire.Connections[2])
-    if not pin then placing = false end
+    if not pin then placing = 0 end
     if not target and pin and pin.Item.Submarine then
-        if switched() ~= 0 then placing = not placing end
-        if placing then target = placeHere(cursor, user, pin.Item.Submarine) end
+        -- Nothing, a joint here, and in the editor an open end here.
+        placing = (placing + switched()) % (editor and 3 or 2)
+        if placing > 0 then target = placeHere(cursor, user, pin.Item.Submarine, placing == 2) end
     end
     if target then
         -- Otherwise the same click also picks up or uses the item the game focuses under the cursor, red hint or not.
@@ -538,8 +619,8 @@ local function update()
                     drag, target.start = target, target.along
                 else
                     send(item, target)
-                    if target.place then placing = false end
-                    if cutting or target.tap then work(target, now) end
+                    if target.place then placing = 0 end
+                    if not editor and (cutting or target.tap) then work(target, now) end
                 end
             end
         end
@@ -577,10 +658,11 @@ Hook.Patch("VoidTraitor.WirePlacing", "Barotrauma.Items.Components.Holdable", "I
 end, Hook.HookMethodType.After)
 
 -- Putting the roll away mid-run leaves an open end on the server; the game would first clear the run here and show the
--- wire drop until the server's answer comes. A run still at its start is cleared on both sides.
+-- wire drop until the server's answer comes. A run still at its start is cleared on both sides. In the editor a wire
+-- taken out of the hand goes, as in the game.
 for _, method in ipairs({"Unequip", "Drop"}) do
     Hook.Patch("VoidTraitor.WireKeep" .. method, wireType, method, function(w, args)
-        if not (w.Connections[1] or w.Connections[2]) or not w.Item.HasTag("electricalwire") or (pulled and w == pulled.wire) then return end
+        if editor or not (w.Connections[1] or w.Connections[2]) or not w.Item.HasTag("electricalwire") or (pulled and w == pulled.wire) then return end
         local count = 0
         for _ in w.GetNodes() do count = count + 1 end
         if count < 2 then return end
@@ -594,7 +676,7 @@ end
 -- The wire under the cursor, and the wires of an open end under it, are lit the way the game lights an item in focus:
 -- drawn with the world, so walls and darkness hide them as they hide the wire itself. The game clears the light every
 -- update, so it is set again right before each frame is drawn.
-Hook.Patch("VoidTraitor.WireLight", "Barotrauma.GameScreen", "Draw",
+Hook.Patch("VoidTraitor.WireLight", editor and "Barotrauma.SubEditorScreen" or "Barotrauma.GameScreen", "Draw",
     {"System.Double", "Microsoft.Xna.Framework.Graphics.GraphicsDevice", "Microsoft.Xna.Framework.Graphics.SpriteBatch"}, function()
     if not target or target.item.Removed then return end
     if target.points then target.item.IsHighlighted = true end
@@ -701,7 +783,9 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
     if GUI.DisableHUD then return end
     local now = Timer.GetTime()
     local show = notice and now < untilTime
-    if not show and (not tool or tool.Removed or not spool) then return end
+    -- The editor knows no limits; there an empty hand may point at something to delete.
+    local ready = tool and not tool.Removed and (spool or editor)
+    if not show and not ready and not target then return end
     local user, cam, sb = args["character"], args["cam"], args["spriteBatch"]
     if user ~= Character.Controlled then return end
     local font = GUI.Style.SmallFont
@@ -711,23 +795,26 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
         y = y - font.LineHeight - 10
     end
     if show then line(notice, yellow) end
-    if not tool or tool.Removed or not spool then return end
     -- A run placed freely shows no hints, as the game shows none for an item being attached freely.
-    if freeRun(tool.GetComponentString("Wire")) then line = function() end end
-    if not cutting and supply then
-        line(supply, green)
+    if ready and freeRun(tool.GetComponentString("Wire")) then line = function() end end
+    if ready and not cutting then
+        if supply then line(supply, green) end
         local w = tool.GetComponentString("Wire")
         local pin = w.Connections[1] or w.Connections[2]
         if pin and pin.Item.Submarine then
             local p, count = nil, 0
             for node in w.GetNodes() do p, count = node, count + 1 end
             if p then
-                local sub = pin.Item.Submarine
-                local delta = (target and (target.spot or target.point) or user.WorldPosition - sub.Position - sub.HiddenSubPosition) - p
-                local used = w.Length + math.sqrt(delta.X*delta.X+delta.Y*delta.Y)
-                line(string.format(text.Route, used/100, math.max(0, available-used)/100), used > available and red or yellow)
-                line(text.Anchor, yellow)
-                if not target and not user.HasSelectedAnyItem then line(string.format(text.JointHint, modeKeys()), yellow) end
+                if supply then
+                    local sub = pin.Item.Submarine
+                    local delta = (target and (target.spot or target.point) or user.WorldPosition - sub.Position - sub.HiddenSubPosition) - p
+                    local used = w.Length + math.sqrt(delta.X*delta.X+delta.Y*delta.Y)
+                    line(string.format(text.Route, used/100, math.max(0, available-used)/100), used > available and red or yellow)
+                    line(text.Anchor, yellow)
+                end
+                if not target and not user.HasSelectedAnyItem then
+                    line(string.format(editor and text.EditorJointHint or text.JointHint, modeKeys()), yellow)
+                end
                 if count <= 1 and pin.Item.ID == placedJoints[#placedJoints] then line(text.UndoJoint, yellow) end
             end
         end
@@ -736,7 +823,8 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
     if sub then
         -- The wire itself is lit in the world (VoidTraitor.WireLight); the cutters mark the piece they take in red.
         local piece = cutting and not target.takeAll and target.piece
-        local color = (target.blocked or target.far) and red or (target.takeAll or piece) and yellow or cutting and red or green
+        local color = (target.blocked or target.far) and red or (target.takeAll or piece) and yellow
+            or (cutting or target.remove) and red or green
         local offset = sub.DrawPosition + sub.HiddenSubPosition
         local function polyline(points, c, width)
             for i = 2, #points do
@@ -753,7 +841,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
         mark(target.spot or target.point, piece and red or color)
         line(target.hint, color)
         if piece and not drag then line(string.format(text.DragHint, most/100), yellow) end
-    elseif cutting and not aside and not user.HasSelectedAnyItem then
+    elseif ready and cutting and not aside and not user.HasSelectedAnyItem then
         line(text.CutHint, yellow)
     end
 end, Hook.HookMethodType.Before)
@@ -763,6 +851,7 @@ end, Hook.HookMethodType.Before)
 -- nothing, so while a wire that runs from this panel to one is dragged, it lets go of that end here, and the game does
 -- the rest; the server lets the wire into the inventory, up to one roll, and takes the end away. Let go anywhere else,
 -- the wire is back on its end, as on the server. A wire in a joint or sleeve stays there, as one in another device does.
+-- The editor lets any wire out of a panel.
 local function unpull()
     local user, w, pin = Character.Controlled, pulled.wire, pulled.pin
     if not w.Item.Removed and not w.Item.ParentInventory then
@@ -779,7 +868,7 @@ end
 
 Hook.Patch("VoidTraitor.WirePull", "Barotrauma.Items.Components.ConnectionPanel", "DrawConnections", function(panel)
     local w = connection.DraggingConnected
-    if pulled or not w or w.Locked or not w.Item.HasTag("electricalwire") then return end
+    if editor or pulled or not w or w.Locked or not w.Item.HasTag("electricalwire") then return end
     local a, b = w.Connections[1], w.Connections[2]
     local function open(c) return c and c.Item.Prefab.Identifier.Value == "vt_wireend" and c end
     local pin = open(a) or open(b)
@@ -864,9 +953,10 @@ end)
 Hook.Add("roundEnd", "VoidTraitor.Wiring", function()
     Hook.Remove("think", "VoidTraitor.Wiring")
     Hook.Remove("think", "VoidTraitor.WirePull")
-    nearby, tool, target, click, notice, spool, requested, placing, labels, working, drag, pulled = {}, nil, nil, nil, nil, nil, 0, false, {}, nil, nil, nil
+    nearby, tool, target, click, notice, spool, requested, placing, labels, working, drag, pulled = {}, nil, nil, nil, nil, nil, 0, 0, {}, nil, nil, nil
 end)
-if Game.RoundStarted then
+-- The editor has no round, and an empty hand there still points at things to delete.
+if Game.RoundStarted or editor then
     tintAll()
     start()
 end
