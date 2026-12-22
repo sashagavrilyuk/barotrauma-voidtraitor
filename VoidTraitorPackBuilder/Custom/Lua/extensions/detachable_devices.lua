@@ -25,6 +25,8 @@ local EXCLUDED = {
 -- alien terminals run the ruin's doors and traps and toxin vents are traps, so they stay
 local ALIEN_MECHANISMS = { buttonterminal = true, vent = true }
 local EXCLUDED_CATEGORIES = { "legacy", "thalamus" }
+-- where wires meet, set and taken away with a roll and cutters
+local WIRE_JOINTS = { vt_powerjoint = true, vt_signaljoint = true, vt_signalsplice = true }
 -- in display units: the reactor (2.6 m) and the shuttle engine are carried, the main engines (3.3 and 8 m) are not
 local MAX_SIZE = 300
 -- by sprite area in square metres: seconds to pry off and speed while carrying; a reactor is always the heaviest
@@ -58,8 +60,7 @@ for prefab in ItemPrefab.Prefabs do
 end
 
 local function isDevice(prefab)
-    if prefab.Identifier.Value == "vt_powerjoint" or prefab.Identifier.Value == "vt_signaljoint" then return false end
-    if spawnedByEffects[string.lower(prefab.Identifier.Value)] then return false end
+    if WIRE_JOINTS[prefab.Identifier.Value] or spawnedByEffects[string.lower(prefab.Identifier.Value)] then return false end
     local config = prefab.ConfigElement
     local category = string.lower(config.GetAttributeString("category", ""))
     for _, excluded in ipairs(EXCLUDED_CATEGORIES) do

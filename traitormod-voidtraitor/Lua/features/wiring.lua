@@ -13,6 +13,7 @@ local busy, claims, lastRequest, placed = {}, {}, {}, {}
 local surplus = {}
 local ends = {vt_wireend = true, vt_powerjoint = true, vt_signaljoint = true, vt_powersplice = true, vt_signalsplice = true}
 local splices = {vt_powersplice = true, vt_signalsplice = true}
+local joints = {vt_powerjoint = true, vt_signaljoint = true}
 local CONFIG, CUT, LINK, SHORT, BLOCKED, LIMIT, JOINT, UNJOINT, BUSY = 0, 1, 2, 3, 4, 5, 6, 7, 8
 -- ServerLog.MessageType.Wiring
 local LOG_WIRING = 5
@@ -186,14 +187,16 @@ local function material(w)
     return length(w)
 end
 
--- The wire remains in its boat's frame even when the diver has no current hull.
+-- The wire remains in its boat's frame even when the diver has no current hull. A ray does not hit the body it starts
+-- in, so inside the boat it goes from the wire to the player: the wall a wire runs in does not hide it, any other does.
 local function reachable(user, sub, point)
     if not sub or (user.Submarine and user.Submarine ~= sub) then return false end
     local start = user.WorldPosition - sub.Position
     local pos = point + sub.HiddenSubPosition
     if distance(start, pos) > 150 then return false end
-    if not user.Submarine and Submarine.CheckVisibility(user.SimPosition, (pos + sub.Position) * 0.01, false, true) then return false end
-    return Submarine.CheckVisibility(start * 0.01, pos * 0.01, true) == nil
+    if user.Submarine then return Submarine.CheckVisibility(pos * 0.01, start * 0.01, true) == nil end
+    return Submarine.CheckVisibility(user.SimPosition, (pos + sub.Position) * 0.01, false, true) == nil
+        and Submarine.CheckVisibility(start * 0.01, pos * 0.01, true) == nil
 end
 
 local function installed(w, sub, allowHanging)
@@ -297,6 +300,8 @@ local function split(points, at)
             right[#right+1] = b
         end
     end
+    -- Rounding along a polyline may put its very end a hair past the last point.
+    if #right == 0 then right[1] = points[#points] end
     return left, right
 end
 
@@ -465,7 +470,7 @@ local function settle(item, after)
     if not merge(list[2], list[1], c, after) then return after() end
 end
 
--- A joint or sleeve left with a single wire is no more than an open end, and an open end is cheaper to keep.
+-- A sleeve left with a single wire, or a joint taken back, gives way to the open end it was made on.
 local function unjoint(joint)
     local w, c = ending(joint)
     if not w or busy[w] then return end
@@ -523,28 +528,28 @@ end
 -- Cutters take a joint or sleeve out: each of its wires keeps an open end where it was.
 local function removeJoint(user, tool, joint)
     local sub = joint.Submarine
-    local w, c = ending(joint)
-    if joint.Prefab.Identifier.Value == "vt_wireend" or not w
+    if joint.Prefab.Identifier.Value == "vt_wireend"
         or not reachable(user, sub, joint.Position - sub.HiddenSubPosition) then return BLOCKED end
-    local list = wiresOn(c)
+    local _, c = ending(joint)
+    local list = c and wiresOn(c) or {}
     for _, x in ipairs(list) do
         if busy[x] then return BUSY end
     end
-    scatter(joint, c, list)
+    if c then scatter(joint, c, list) else Entity.Spawner.AddItemToRemoveQueue(joint) end
     report(user, "removed a joint", joint)
     snip(user, tool)
     return UNJOINT, splices[joint.Prefab.Identifier.Value] and 1 or 0
 end
 
--- Whatever takes a wire off an open end, sleeve or joint ends here: one left without wires goes, a sleeve or joint left
--- with one wire becomes an open end, and the rest settle.
+-- Whatever takes a wire off an open end, sleeve or joint ends here: a joint stays as it is, an open end or sleeve left
+-- without wires goes, a sleeve left with one wire becomes an open end, and the rest settle.
 local function dropEnds(items)
     for _, item in ipairs(items) do
         local id = live(item) and item.Prefab.Identifier.Value
         local w, c = ending(item)
-        if id and ends[id] and not w then
+        if id and ends[id] and not joints[id] and not w then
             Entity.Spawner.AddItemToRemoveQueue(item)
-        elseif id and ends[id] and id ~= "vt_wireend" and #wiresOn(c) == 1 then
+        elseif splices[id] and #wiresOn(c) == 1 then
             unjoint(item)
         elseif id then
             notify(item)
@@ -642,8 +647,8 @@ local function link(client, user, roll, w, target, viaJoint)
                 notify(start)
                 w.CreateNetworkEvent()
                 settle(start)
-            elseif joint then
-                dropEnds({joint})
+            elseif joint and #list == 1 then
+                unjoint(joint)
             end
             if client.InGame then reply(client, joined and LINK or BLOCKED) end
         end)
@@ -662,8 +667,7 @@ local function link(client, user, roll, w, target, viaJoint)
     return LINK
 end
 
--- A free roll turns an open end into a joint and runs on from it. Taken back at once, or put away before the first node,
--- the roll leaves the end as it was.
+-- A free roll turns an open end into a joint and runs on from it. Taken back at once, it leaves the end as it was.
 local function makeJoint(client, user, roll, w, target)
     local sub = target.Submarine
     local c = target.Prefab.Identifier.Value == "vt_wireend" and socket(target)
@@ -691,9 +695,10 @@ local function makeJoint(client, user, roll, w, target)
             w.CreateNetworkEvent()
             placed[joint] = {roll = w, count = #list}
             if client.InGame then reply(client, JOINT, joint.ID) end
-        elseif joint then
-            dropEnds({joint})
-            if #list > 1 and client.InGame then reply(client, JOINT) end
+        elseif joint and #list == 1 then
+            unjoint(joint)
+        elseif joint and client.InGame then
+            reply(client, JOINT)
         end
     end)
     report(user, "made a joint at", target)
@@ -834,9 +839,9 @@ local function undo(client, user, w, joint)
     w.CreateNetworkEvent()
     if tapped then
         -- The piece cut off last keeps going and takes over the wire's own end, whose panel has not changed since.
-        if not merge(tapped[2], tapped[1], pin) then dropEnds({joint}) end
+        merge(tapped[2], tapped[1], pin)
     else
-        dropEnds({joint})
+        unjoint(joint)
     end
     report(user, "took back a joint", joint)
     reply(client, UNJOINT)

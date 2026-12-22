@@ -247,7 +247,7 @@ local function settle(item)
     end
 end
 
--- A joint or sleeve left with a single wire is no more than an open end.
+-- A sleeve left with a single wire, or a joint taken back, gives way to the open end it was made on.
 local function unjoint(joint)
     local w, c = ending(joint)
     if not w then return end
@@ -267,16 +267,16 @@ local function scatter(joint, c)
     remove(joint)
 end
 
--- Whatever takes a wire off an open end, sleeve or joint ends here: one left without wires goes, a sleeve or joint left
--- with one wire becomes an open end, and the rest settle.
+-- Whatever takes a wire off an open end, sleeve or joint ends here: a joint stays as it is, an open end or sleeve left
+-- without wires goes, a sleeve left with one wire becomes an open end, and the rest settle.
 local function dropEnds(items)
     for _, item in ipairs(items) do
         local id = live(item) and item.Prefab.Identifier.Value
-        if id and ends[id] then
+        if id == "vt_wireend" or splices[id] then
             local w, c = ending(item)
             if not w then
                 remove(item)
-            elseif id ~= "vt_wireend" and #wiresOn(c) == 1 then
+            elseif splices[id] and #wiresOn(c) == 1 then
                 unjoint(item)
             else
                 settle(item)
@@ -351,10 +351,7 @@ local function makeJoint(w, target)
     local sub = target.Submarine
     local joint, slot = junction(group, c, list, false)
     -- Open ends lying together are only joined; the wire runs on from a joint made on a single end.
-    if #group > 1 then
-        dropEnds({joint})
-        return JOINT
-    end
+    if #group > 1 then return JOINT end
     attach(w, slot)
     w.SetNodes({joint.Position - sub.HiddenSubPosition})
     placed[joint] = {roll = w, count = #list}
@@ -455,7 +452,7 @@ local function undo(w, joint)
     placed[joint] = nil
     w.RemoveConnection(joint)
     w.SetNodes({})
-    if not (tapped and merge(tapped[2], tapped[1], pin)) then dropEnds({joint}) end
+    if tapped then merge(tapped[2], tapped[1], pin) else unjoint(joint) end
     return UNJOINT
 end
 

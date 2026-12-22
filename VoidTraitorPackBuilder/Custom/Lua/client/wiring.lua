@@ -33,18 +33,14 @@ local wireClass = LuaUserData.CreateStatic(wireType)
 local connectionType = "Barotrauma.Items.Components.Connection"
 local connection = LuaUserData.CreateStatic(connectionType)
 
--- Variants switch with the game's own keys for the mode of the item in hand (N and M by default), as the sprayer's size
--- does: the wheel zooms the free camera of the sub editor and of an admin ghost.
+-- One key goes round the variants: the game's key for the next character (Z by default), which it reads only in
+-- singleplayer (CrewManager). The wheel zooms the free camera of the sub editor and of an admin ghost.
 local function switched()
-    local keys = GameSettings.CurrentConfig.KeyMap.Bindings
-    if keys[InputType.NextFireMode].IsHit() then return 1 end
-    if keys[InputType.PreviousFireMode].IsHit() then return -1 end
-    return 0
+    return GameSettings.CurrentConfig.KeyMap.Bindings[InputType.SelectNextCharacter].IsHit() and 1 or 0
 end
 
-local function modeKeys()
-    local map = GameSettings.CurrentConfig.KeyMap
-    return map.KeyBindText(InputType.PreviousFireMode).Value .. "/" .. map.KeyBindText(InputType.NextFireMode).Value
+local function modeKey()
+    return GameSettings.CurrentConfig.KeyMap.KeyBindText(InputType.SelectNextCharacter).Value
 end
 
 local function answer(code, amount)
@@ -336,6 +332,16 @@ local function span(a, b, total, onFirst, onLast)
     return s, e
 end
 
+-- Whether no wall keeps the player from a place, as the server checks it (reachable in features/wiring.lua): inside the
+-- boat the wall a wire runs in does not hide it, any other does. The editor's dummy goes through walls.
+local function visible(user, sub, p)
+    if editor then return true end
+    local pos, start = p + sub.HiddenSubPosition, user.WorldPosition - sub.Position
+    if user.Submarine then return Submarine.CheckVisibility(pos * 0.01, start * 0.01, true) == nil end
+    return Submarine.CheckVisibility(user.SimPosition, (pos + sub.Position) * 0.01, false, true) == nil
+        and Submarine.CheckVisibility(start * 0.01, pos * 0.01, true) == nil
+end
+
 -- What the cutters would take between a and b along the hit wire, or where the roll would cut a joint into it, and
 -- whether both places are within reach.
 local function preview(hit, a, b, user)
@@ -352,16 +358,21 @@ local function preview(hit, a, b, user)
     hit.spot, hit.edge = hit.piece[1], hit.piece[#hit.piece]
     local short = hit.tap and hit.total < 2*gap
     local whole = not hit.tap and hit.held and s <= 0 and e >= hit.total
+    local wall = false
     hit.far = short or whole or not hit.spot
     for _, p in ipairs(hit.spot and {hit.spot, hit.edge} or {}) do
-        if (p.X-pos.X)^2 + (p.Y-pos.Y)^2 > 150*150 then hit.far = true end
+        if (p.X-pos.X)^2 + (p.Y-pos.Y)^2 > 150*150 then
+            hit.far = true
+        elseif not visible(user, sub, p) then
+            hit.far, wall = true, true
+        end
     end
     local meters = (e - s)/100
     local action = hit.tap and hit.label
         or s <= 0 and e >= hit.total and string.format(text.TakeOff, meters)
         or (s <= 0 or e >= hit.total) and string.format(text.Shorten, meters)
         or string.format(text.Cut, meters)
-    if hit.far then action = short and text.Blocked or whole and hit.heldBy or text.TooFar end
+    if hit.far then action = short and text.Blocked or whole and hit.heldBy or wall and text.Wall or text.TooFar end
     hit.hint = action .. "  ·  " .. hit.name
 end
 
@@ -386,12 +397,13 @@ local function choose(cursor, user)
             -- The place nearest to the cursor comes first; an end sitting on a wire wins over that wire.
             if p and best < (entry.points and 100 or 400) and (p.X-pos.X)^2 + (p.Y-pos.Y)^2 <= 150*150 then
                 entry.delta = entry.points and best + 50 or best
+                entry.far = not visible(user, sub, p)
                 if not entry.detached then hits[#hits+1] = entry end
                 -- Taking a whole wire no device holds is a choice of its own where a plain cut would leave part of it.
                 if cutting and entry.points and not entry.locked and not entry.held and entry.total <= remove then
                     local s, e = span(entry.along, entry.along, entry.total)
                     if entry.detached or s > 0 or e < entry.total then
-                        hits[#hits+1] = {item=entry.item, point=p, points=entry.points, delta=entry.delta, name=entry.name, total=entry.total, takeAll=true}
+                        hits[#hits+1] = {item=entry.item, point=p, points=entry.points, delta=entry.delta, name=entry.name, total=entry.total, far=entry.far, takeAll=true}
                     end
                 end
             end
@@ -400,11 +412,11 @@ local function choose(cursor, user)
     if #hits == 0 then index = 1 return end
     -- A red hint on a wire matters only where nothing under the cursor can be done.
     local actionable = false
-    for _, hit in ipairs(hits) do actionable = actionable or not hit.blocked end
+    for _, hit in ipairs(hits) do actionable = actionable or not (hit.blocked or hit.far) end
     if actionable then
         local kept = {}
         for _, hit in ipairs(hits) do
-            if not (hit.points and hit.blocked) then kept[#kept+1] = hit end
+            if not (hit.points and (hit.blocked or hit.far)) then kept[#kept+1] = hit end
         end
         hits = kept
     end
@@ -418,14 +430,17 @@ local function choose(cursor, user)
     if index > #hits then index = 1 end
     index = (index - 1 + switched()) % #hits + 1
     local hit = hits[index]
-    if hit.takeAll then
+    if hit.far then
+        hit.piece, hit.spot = nil, nil
+        hit.hint = hit.points and text.Wall .. "  ·  " .. hit.name or text.Wall
+    elseif hit.takeAll then
         hit.hint = string.format(text.TakeAll, hit.total/100) .. "  ·  " .. hit.name
     elseif hit.points and not hit.blocked then
         preview(hit, hit.along, hit.along, user)
     else
         hit.hint = hit.points and hit.label .. "  ·  " .. hit.name or hit.label
     end
-    if #hits > 1 then hit.hint = hit.hint .. string.format(text.Cycle, modeKeys(), index, #hits) end
+    if #hits > 1 then hit.hint = hit.hint .. string.format(text.Cycle, modeKey(), index, #hits) end
     return hit
 end
 
@@ -441,7 +456,7 @@ local function straight(last, p)
     return Vector2(last.X, p.Y)
 end
 
--- While a wire is being run, the mode keys offer a joint at the cursor, which ends the run there, and in the sub editor
+-- While a wire is being run, that key offers a joint at the cursor, which ends the run there, and in the sub editor
 -- also an open end, which finishes the wire. It stands on the half grid the game puts wire nodes on, anywhere with Alt
 -- held (Shift in the editor).
 local function placeHere(cursor, user, sub, asEnd)
@@ -457,8 +472,9 @@ local function placeHere(cursor, user, sub, asEnd)
     end
     local pos = user.WorldPosition - sub.Position - sub.HiddenSubPosition
     local far = (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
-    local hint = editor and (asEnd and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or text.PlaceJoint
-    return {item=tool, sub=sub, point=point, place=true, placeEnd=asEnd, blocked=far, hint=string.format(hint, modeKeys())}
+    local wall = not far and not visible(user, sub, point)
+    local hint = editor and (asEnd and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or wall and text.PointWall or text.PlaceJoint
+    return {item=tool, sub=sub, point=point, place=true, placeEnd=asEnd, blocked=far or wall, hint=string.format(hint, modeKey())}
 end
 
 -- In the sub editor an empty hand points at a joint, sleeve or open end, or at a wire, and Delete takes it away. The
@@ -736,8 +752,9 @@ Hook.Patch("VoidTraitor.WireFinished", "Barotrauma.Items.Components.ConnectionPa
     tint(panel.Item)
 end, Hook.HookMethodType.After)
 
+-- The game uses what both hands hold on a click, so one spent on a target places no node of a roll in the other hand.
 Hook.Patch("VoidTraitor.WireTap", wireType, "Use", function(w, args)
-    if w.Item == tool and (target or click) then
+    if target or click then
         args.PreventExecution = true
         return false
     end
@@ -813,7 +830,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
                     line(text.Anchor, yellow)
                 end
                 if not target and not user.HasSelectedAnyItem then
-                    line(string.format(editor and text.EditorJointHint or text.JointHint, modeKeys()), yellow)
+                    line(string.format(editor and text.EditorJointHint or text.JointHint, modeKey()), yellow)
                 end
                 if count <= 1 and pin.Item.ID == placedJoints[#placedJoints] then line(text.UndoJoint, yellow) end
             end
