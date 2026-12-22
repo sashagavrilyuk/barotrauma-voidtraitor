@@ -28,11 +28,9 @@
       <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="5" />
     </ConnectionPanel>
   </Item>
-  <!-- An open end shows only a tail that hangs and sways like the game's own unconnected wire; the client gives it
-       the wire's colour. Nothing to focus on, so no tooltip appears over it. -->
+  <!-- Joins a roll to the free end of a wire while it is run from there; nobody sees or focuses it. -->
   <Item identifier="vt_wireend" category="Electrical" scale="0.5" hideinmenus="true" interactdistance="0">
     <Sprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="96,32,32,32" depth="0.79" origin="0.5,0.5" />
-    <DecorativeSprite texture="%ModDir%/the void traitor pack/items/wiring.png" sourcerect="161,1,5,50" depth="0.79" origin="0.5,0" scale="2" rotationanim="Sine" rotation="11.5" rotationspeed="114.6" />
     <ConnectionPanel>
       <output name="power" displayname="connection.power" maxwires="2" />
       <output name="signal_0" displayname="connection.signalinx~[num]=0" maxwires="2" />

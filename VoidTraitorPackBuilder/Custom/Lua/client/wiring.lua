@@ -8,13 +8,18 @@ local main = LuaUserData.CreateStatic("Barotrauma.GameMain")
 local layout = LuaUserData.CreateStatic("Barotrauma.HUDLayoutSettings")
 local connectionPanel = LuaUserData.CreateStatic("Barotrauma.Items.Components.ConnectionPanel")
 local GHOST_STATE_KEY = "VoidTraitorGhostRolesGuiState"
-local CONFIG, CUT, LINK, SHORT, BLOCKED, LIMIT, JOINT, UNJOINT, BUSY = 0, 1, 2, 3, 4, 5, 6, 7, 8
+local CONFIG, CUT, LINK, SHORT, BLOCKED, LIMIT, JOINT, UNJOINT, BUSY, HUNG = 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 local green, yellow, red = Color(119, 245, 193), Color(255, 215, 116), Color(255, 118, 92)
 local background = Color(10, 19, 24, 230)
-local ends = {vt_wireend = true, vt_powerjoint = true, vt_signaljoint = true, vt_powersplice = true, vt_signalsplice = true}
+-- Where wires meet; the holder joins a roll to the free end it is run from for as long as the run lasts (see lead in
+-- features/wiring.lua).
+local meets = {vt_powerjoint = true, vt_signaljoint = true, vt_powersplice = true, vt_signalsplice = true}
 local splices = {vt_powersplice = true, vt_signalsplice = true}
-local spool, gap, most, remove, cutTime, tool, target, notice, working, drag, pulled, hovered
-local nearby, index, labels, placedJoints = {}, 1, {}, {}
+local HOLDER = "vt_wireend"
+local spool, gap, most, remove, cutTime, tool, target, notice, working, drag, tooLong, hovered
+local nearby, chosen, labels, placedJoints = {}, nil, {}, {}
+-- Runs put away here that the server has not hung on the wall yet.
+local away = {}
 local nextScan, nextStock, requested, untilTime = 0, 0, 0, 0
 local supply, available, count, cutting, tapping, click, aside, pressed
 local placing = 0
@@ -26,6 +31,7 @@ if Game.IsSubEditor then
 end
 local wireType = "Barotrauma.Items.Components.Wire"
 local descriptor = LuaUserData.RegisterType(wireType)
+LuaUserData.RegisterType("System.Collections.Generic.HashSet`1[[Barotrauma.Items.Components.Wire]], System.Collections")
 LuaUserData.MakeMethodAccessible(descriptor, "RoundNode")
 LuaUserData.MakeFieldAccessible(descriptor, "canPlaceNode")
 LuaUserData.MakeFieldAccessible(descriptor, "newNodePos")
@@ -36,7 +42,7 @@ local connection = LuaUserData.CreateStatic(connectionType)
 -- One key goes round the variants: the game's key for the next character (Z by default), which it reads only in
 -- singleplayer (CrewManager). The wheel zooms the free camera of the sub editor and of an admin ghost.
 local function switched()
-    return GameSettings.CurrentConfig.KeyMap.Bindings[InputType.SelectNextCharacter].IsHit() and 1 or 0
+    return GameSettings.CurrentConfig.KeyMap.Bindings[InputType.SelectNextCharacter].IsHit()
 end
 
 local function modeKey()
@@ -63,27 +69,64 @@ local function send(item, choice)
     local msg = Networking.Start(net)
     msg.WriteUInt16(item and item.ID or 0)
     msg.WriteUInt16(choice and choice.item.ID or 0)
-    if choice and (choice.points or choice.place) then
-        -- A cut is sent as its two edges, a joint cut in as the place it goes.
+    if choice and (choice.points or choice.place or choice.free) then
+        -- A cut is sent as its two edges, a free end or a joint cut in as the place it is at.
         local p = choice.spot or choice.point
         msg.WriteSingle(p.X)
         msg.WriteSingle(p.Y)
-        if choice.points and not choice.tap then
+        if choice.free or choice.tap then
+            msg.WriteByte(choice.tap and 2 or choice.alt and 1 or 0)
+            msg.WriteBoolean(choice.power == true)
+        elseif choice.place then
+            msg.WriteBoolean(choice.power == true)
+        elseif choice.points then
             local q = choice.edge or p
             msg.WriteSingle(q.X)
             msg.WriteSingle(q.Y)
             msg.WriteBoolean(choice.takeAll == true)
         end
     elseif item and choice then
-        msg.WriteByte(choice.alt and 1 or choice.undo and 3 or 0)
+        msg.WriteByte(choice.undo and 3 or 0)
     end
     Networking.Send(msg)
+end
+
+local function pinOf(w) return w.Connections[1] or w.Connections[2] end
+local function loose(w) return w.Connections[1] == nil or w.Connections[2] == nil end
+
+local function nodesOf(w)
+    local points = {}
+    for p in w.GetNodes() do points[#points+1] = p end
+    return points
+end
+
+-- A wire on the wall as the server has it: one made during the round arrives lying on the floor as a roll, and one plugged
+-- in at one end has that end at its first slot (see turn in features/wiring.lua).
+local function steady(w)
+    if editor or w.Item.ParentInventory or w.Hidden or not w.Item.HasTag("electricalwire") then return end
+    away[w] = nil
+    if #nodesOf(w) < 2 then return end
+    w.IsActive = false
+    if w.Item.body then w.Item.body.Enabled = false end
+    local c = w.Connections[2]
+    if c and not w.Connections[1] then
+        w.RemoveConnection(c)
+        w.Connect(c, 0, false, false)
+    end
 end
 
 Networking.Receive(net, function(msg)
     local code, amount = msg.ReadByte(), msg.ReadUInt16()
     if code == CONFIG then
         spool, gap, most, remove, cutTime = amount, msg.ReadUInt16(), msg.ReadUInt16(), msg.ReadUInt16(), msg.ReadUInt16() / 1000
+        return
+    end
+    -- A roll put away mid-run hangs on the wall now. The game takes what the server says of an inventory this client has
+    -- just changed only a second later, and would show the roll there until then.
+    if code == HUNG then
+        local item = Entity.FindEntityByID(amount)
+        if item and item.ParentInventory then item.ParentInventory.RemoveItem(item) end
+        if item then steady(item.GetComponentString("Wire")) end
         return
     end
     answer(code, amount)
@@ -116,12 +159,28 @@ local function wireCount(c)
     return n
 end
 
--- An open end offers only the side its own wire uses; a joint offers its single connection.
-local function socket(item, pin)
-    local open = item.Prefab.Identifier.Value == "vt_wireend"
-    for c in item.GetComponentString("ConnectionPanel").Connections do
-        if (not pin or c.IsPower == pin.IsPower) and (not open or wireCount(c) > 0) then return c end
+local function onlyPin(item)
+    for c in item.GetComponentString("ConnectionPanel").Connections do return c end
+end
+
+-- Whether a wire carries power or a signal (false): what it is plugged into tells, for a roll run from a free end what
+-- that wire is plugged into. A wire plugged into nothing is neither (nil).
+local function kind(w, asked)
+    local holder
+    for i = 1, 2 do
+        local c = w.Connections[i]
+        if c and c.Item.Prefab.Identifier.Value ~= HOLDER then return c.IsPower end
+        holder = holder or c
     end
+    if not holder then return nil end
+    for x in holder.Wires do
+        if x ~= w and x ~= asked then return kind(x, w) end
+    end
+    return nil
+end
+
+local function mismatched(a, b)
+    return a ~= nil and b ~= nil and a ~= b
 end
 
 -- Wires are the same colour when they are the same wire and none was recoloured in the editor.
@@ -130,29 +189,83 @@ local function sameColor(a, b)
     return a.Prefab == b.Prefab and c.R == d.R and c.G == d.G and c.B == d.B and c.A == d.A
 end
 
--- Open ends lying in one place, as a removed joint leaves them, share this key.
-local function spot(p, power)
-    return math.floor(p.X/2 + 0.5) .. ":" .. math.floor(p.Y/2 + 0.5) .. ":" .. tostring(power)
+-- Free ends lying in one place, as a removed joint leaves them, share this key.
+local function spot(p)
+    return math.floor(p.X/2 + 0.5) .. ":" .. math.floor(p.Y/2 + 0.5)
 end
 
--- Whether a run from pin already reaches item: through an open end of the roll's colour also where that end's wire comes
--- from. The server refuses a second wire between such points.
+-- Whether a run from pin already reaches item: through a free end of the roll's colour also where that wire comes from.
+-- The server refuses a second wire between such points.
 local function reaches(pin, roll, item)
     if pin.Item == item then return true end
-    if pin.Item.Prefab.Identifier.Value ~= "vt_wireend" then return false end
+    if pin.Item.Prefab.Identifier.Value ~= HOLDER then return false end
     for x in pin.Wires do
-        local far = x ~= roll and x.Connections[1] and x.Connections[2] and sameColor(x.Item, roll.Item) and x.OtherConnection(pin)
+        local far = x ~= roll and sameColor(x.Item, roll.Item) and x.OtherConnection(pin)
         if far and far.Item == item then return true end
     end
     return false
 end
 
+-- What a wire plugged into nothing is to carry is up to the player, where that matters: both are offered in turn.
+local function choices(a, b)
+    if a ~= nil then return {a} end
+    if b ~= nil then return {b} end
+    return {true, false}
+end
+
+-- Free ends in one place offer one joint for all of them. A joint takes five wires (maxwires in items/wiring.xml): one
+-- made of five ends only joins them. A run that starts at one of them and has not left yet makes the joint of all of
+-- them there; one that has left would join itself.
+local function joinTips(tips, wire, pin, carried)
+    local home
+    if pin and pin.Item.Prefab.Identifier.Value == HOLDER and pin.Item.Submarine then
+        home = spot(pin.Item.Position - pin.Item.Submarine.HiddenSubPosition)
+    end
+    local groups = {}
+    for _, tip in ipairs(tips) do
+        local key = spot(tip.point)
+        groups[key] = groups[key] or {}
+        table.insert(groups[key], tip)
+    end
+    for key, list in pairs(groups) do
+        local own
+        for _, tip in ipairs(list) do if own == nil then own = tip.kind end end
+        for _, power in ipairs(choices(carried, own)) do
+            local group = {free=true, alt=true, rank=1, lines={}, power=power}
+            local n, twin = 0, false
+            for _, tip in ipairs(list) do
+                if not mismatched(tip.kind, power) then
+                    n, twin = n + 1, twin or tip.twin
+                    group.item, group.point = group.item or tip.item, group.point or tip.point
+                    group.lines[#group.lines+1] = tip.item
+                end
+            end
+            if twin then
+                group.blocked, group.label = true, text.Linked
+            elseif key == home then
+                local count = #nodesOf(wire)
+                n = n + 1
+                group.blocked = count > 1
+                group.label = count > 1 and text.Linked or n >= 5 and string.format(text.JoinAll, n) or string.format(text.MakeJointAll, n)
+            elseif pin then
+                group.blocked = n >= 5
+                group.label = n >= 5 and text.JointFull or n > 1 and string.format(text.ViaJointAll, n) or text.ViaJoint
+            else
+                group.label = n >= 5 and string.format(text.JoinAll, n) or n > 1 and string.format(text.MakeJointAll, n) or text.MakeJoint
+            end
+            if carried == nil and own == nil then group.label = group.label .. "  ·  " .. (power and text.Power or text.Signal) end
+            if n > 0 then nearby[#nearby+1] = group end
+        end
+    end
+end
+
 -- Only retain geometry inside arm's reach. The screen cursor is tested against these segments, not every item.
 local function scan(user, wire)
     nearby = {}
-    local pin = wire and (wire.Connections[1] or wire.Connections[2])
+    local pin = wire and pinOf(wire)
+    local carried = wire and kind(wire)
     local boat = user.Submarine or (pin and pin.Item.Submarine)
-    local positions, groups = {}, {}
+    local positions, tips = {}, {}
     -- The sub editor does not cull entities.
     local list = editor and Item.ItemList or Submarine.VisibleEntities
     if not list then return end
@@ -165,116 +278,78 @@ local function scan(user, wire)
                 positions[sub] = pos
             end
             local id = i.Prefab.Identifier.Value
-            if wire and ends[id] then
+            if meets[id] then
                 local p = i.Position - sub.HiddenSubPosition
-                local open = id == "vt_wireend"
-                local near = math.abs(pos.X-p.X) < 170 and math.abs(pos.Y-p.Y) < 170 and not (pin and pin.Item == i)
-                local c = near and socket(i, pin)
-                -- A second wire between two points that one wire already joins is refused by the server. The wire an open
-                -- end belongs to shows with it, so it is clear which wire the roll joins.
-                local twin, same, lines = false, false, {}
-                if c then
-                    for x in c.Wires do
-                        local far = x.OtherConnection(c)
-                        if pin and far and reaches(pin, wire, far.Item) then twin = true end
-                        same = sameColor(x.Item, wire.Item)
-                        if open and x ~= wire then lines[#lines+1] = x.Item end
+                if math.abs(pos.X-p.X) < 170 and math.abs(pos.Y-p.Y) < 170 and not (pin and pin.Item == i) then
+                    if wire then
+                        local c, twin = onlyPin(i), false
+                        for x in c.Wires do
+                            local far = x.OtherConnection(c)
+                            twin = twin or (pin ~= nil and far ~= nil and reaches(pin, wire, far.Item))
+                        end
+                        local problem = twin and text.Linked or mismatched(carried, c.IsPower) and text.Mismatch
+                            or wireCount(c) >= c.MaxWires and text.JointFull or nil
+                        nearby[#nearby+1] = {item=i, point=p, blocked=problem ~= nil,
+                            label=problem or not pin and text.Start or splices[id] and text.FinishGrow or text.FinishJoint}
+                    elseif cutting then
+                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, label=splices[id] and text.RemoveSleeve or text.RemoveJoint}
                     end
                 end
-                -- Open ends that lie together, as a removed joint leaves them, offer one joint for all of them.
-                if open and c then
-                    local key = spot(p, c.IsPower)
-                    local group = groups[key]
-                    if not group then
-                        group = {item=i, point=p, alt=true, rank=1, lines={}, count=0}
-                        groups[key] = group
-                        nearby[#nearby+1] = group
-                    end
-                    group.count = group.count + 1
-                    group.twin = group.twin or twin
-                    for _, line in ipairs(lines) do group.lines[#group.lines+1] = line end
-                end
-                if twin then
-                    nearby[#nearby+1] = {item=i, point=p, lines=lines, blocked=true, label=text.Linked}
-                elseif c and wireCount(c) < c.MaxWires then
-                    -- Finishing here says what the place becomes: one wire, a sleeve or a joint.
-                    local label = not pin and text.Start or splices[id] and text.FinishGrow or not open and text.FinishJoint
-                        or same and text.FinishSame or text.FinishSleeve
-                    nearby[#nearby+1] = {item=i, point=p, lines=lines, label=label}
-                elseif c and not open then
-                    nearby[#nearby+1] = {item=i, point=p, blocked=true, label=text.JointFull}
-                elseif near and pin and socket(i) then
-                    nearby[#nearby+1] = {item=i, point=p, blocked=true, label=text.Mismatch}
-                end
-            elseif cutting and ends[id] and id ~= "vt_wireend" then
-                local p = i.Position - sub.HiddenSubPosition
-                if math.abs(pos.X-p.X) < 170 and math.abs(pos.Y-p.Y) < 170 then
-                    nearby[#nearby+1] = {item=i, point=p, removeJoint=true, label=splices[id] and text.RemoveSleeve or text.RemoveJoint}
-                end
-            elseif (cutting or tapping or not pin) and i.HasTag("electricalwire") and not i.ParentInventory then
+            elseif i.HasTag("electricalwire") and not i.ParentInventory then
                 local w = i.GetComponentString("Wire")
                 if w and not w.Hidden and not w.HiddenInGame
                     and w.MinNodePosition.X <= pos.X+165 and w.MaxNodePosition.X >= pos.X-165
                     and w.MinNodePosition.Y <= pos.Y+165 and w.MaxNodePosition.Y >= pos.Y-165 then
                     local a, b = w.Connections[1], w.Connections[2]
-                    local side = a or b
-                    if (not a or not a.Item.IsHidden) and (not b or not b.Item.IsHidden)
-                        and ((a and b) or (cutting and (not a or not b) and i.body and not i.body.Enabled)) then
-                        local points = {}
-                        for p in w.GetNodes() do points[#points+1] = p end
-                        local name = not side and text.Loose or side.IsPower and text.Power or text.Signal
-                        -- As with the vanilla wiring overlay, the devices at both ends show only through electrician's goggles,
-                        -- and always in the editor.
-                        if (editor or connectionPanel.ShouldDebugDrawWiring) and a and b then name = name .. "  " .. a.Item.Name .. " — " .. b.Item.Name end
+                    local points = nodesOf(w)
+                    if (not a or not a.Item.IsHidden) and (not b or not b.Item.IsHidden) and #points > 1
+                        and ((a and b) or editor or (i.body and not i.body.Enabled)) then
+                        local own = kind(w)
+                        local onPin = pin ~= nil and w.IsConnectedTo(pin.Item)
                         local problem = w.Locked and text.Locked or nil
-                        if not cutting and not problem then
-                            -- A roll cuts a joint into the wire, with cutters in the other hand.
-                            problem = not tapping and text.NeedCutters or pin and pin.IsPower ~= a.IsPower and text.Mismatch
-                                or pin and (reaches(pin, wire, a.Item) or reaches(pin, wire, b.Item)) and text.Linked or nil
-                        end
-                        -- Cutters take a whole wire only when nothing but open ends holds it, so they need to know at which
-                        -- end a device, joint or sleeve does.
-                        local onFirst, onLast, heldBy = false, false, text.Held
-                        for _, c in pairs({a, b}) do
-                            local id = c.Item.Prefab.Identifier.Value
-                            if id ~= "vt_wireend" then
-                                if ends[id] then heldBy = text.HeldJoint end
-                                local p, first, last = c.Item.Position - c.Item.Submarine.HiddenSubPosition, points[1], points[#points]
-                                if (p.X-first.X)^2 + (p.Y-first.Y)^2 < (p.X-last.X)^2 + (p.Y-last.Y)^2 then onFirst = true else onLast = true end
+                        for slot = 1, wire and 2 or 0 do
+                            local p, far = slot == 1 and points[1] or points[#points], w.Connections[3 - slot]
+                            if not w.Connections[slot] and math.abs(pos.X-p.X) < 170 and math.abs(pos.Y-p.Y) < 170 then
+                                -- A second wire between two points that one wire already joins is refused by the server.
+                                -- The wire shows with its free end, so it is clear which one the roll joins.
+                                local twin = onPin or (pin ~= nil and far ~= nil and reaches(pin, wire, far.Item))
+                                local same = sameColor(i, wire.Item)
+                                local label = problem or twin and text.Linked or mismatched(carried, own) and text.Mismatch or nil
+                                -- Finishing here says what the place becomes: one wire or a sleeve.
+                                for _, power in ipairs(not label and not same and choices(carried, own) or {own ~= false}) do
+                                    local hint = label or not pin and text.Start or same and text.FinishSame or text.FinishSleeve
+                                    if not label and not same and carried == nil and own == nil then hint = hint .. "  ·  " .. (power and text.Power or text.Signal) end
+                                    nearby[#nearby+1] = {item=i, free=true, point=p, lines={i}, power=power, blocked=label ~= nil, label=hint}
+                                end
+                                if not problem and not mismatched(carried, own) then tips[#tips+1] = {item=i, point=p, kind=own, twin=twin} end
                             end
                         end
-                        nearby[#nearby+1] = {item=i, points=points, name=name, locked=w.Locked, detached=not side, onFirst=onFirst,
-                            onLast=onLast, held=onFirst or onLast, heldBy=heldBy, tap=not cutting, blocked=problem ~= nil,
-                            label=problem or (pin and text.TapFinish or text.Tap)}
+                        if cutting or tapping or not pin then
+                            local name = own == nil and text.Loose or own and text.Power or text.Signal
+                            -- As with the vanilla wiring overlay, the devices at both ends show only through electrician's
+                            -- goggles, and always in the editor.
+                            if (editor or connectionPanel.ShouldDebugDrawWiring) and a and b then name = name .. "  " .. a.Item.Name .. " — " .. b.Item.Name end
+                            if not cutting and not problem then
+                                -- A roll cuts a joint into the wire, with cutters in the other hand.
+                                problem = not tapping and text.NeedCutters or mismatched(carried, own) and text.Mismatch
+                                    or pin and (onPin or (a and reaches(pin, wire, a.Item)) or (b and reaches(pin, wire, b.Item))) and text.Linked or nil
+                            end
+                            -- Cutters take a whole wire only when it is plugged into nothing, so they need to know at which
+                            -- end a device, joint or sleeve holds it.
+                            local heldBy = ((a and meets[a.Item.Prefab.Identifier.Value]) or (b and meets[b.Item.Prefab.Identifier.Value])) and text.HeldJoint or text.Held
+                            for _, power in ipairs(not cutting and not problem and choices(own, carried) or {own ~= false}) do
+                                local label = problem or (pin and text.TapFinish or text.Tap)
+                                if not cutting and not problem and own == nil and carried == nil then label = label .. "  ·  " .. (power and text.Power or text.Signal) end
+                                nearby[#nearby+1] = {item=i, points=points, name=name, locked=w.Locked, power=power, onFirst=a ~= nil,
+                                    onLast=b ~= nil, held=a ~= nil or b ~= nil, heldBy=heldBy, tap=not cutting, blocked=problem ~= nil, label=label}
+                            end
+                        end
                     end
                 end
             end
         end
     end
-    -- A run that starts at one of the ends lying together and has not left yet makes the joint of all of them there;
-    -- one that has left would join itself.
-    local home
-    if pin and pin.Item.Prefab.Identifier.Value == "vt_wireend" and pin.Item.Submarine then
-        home = spot(pin.Item.Position - pin.Item.Submarine.HiddenSubPosition, pin.IsPower)
-    end
-    -- A joint takes five wires (maxwires in items/wiring.xml): one made from five ends only joins them.
-    for key, group in pairs(groups) do
-        local n = group.count
-        if group.twin then
-            group.blocked, group.label = true, text.Linked
-        elseif key == home then
-            local nodes = 0
-            for _ in wire.GetNodes() do nodes = nodes + 1 end
-            n = n + 1
-            group.blocked = nodes > 1
-            group.label = nodes > 1 and text.Linked or n >= 5 and string.format(text.JoinAll, n) or string.format(text.MakeJointAll, n)
-        elseif pin then
-            group.blocked = n >= 5
-            group.label = n >= 5 and text.JointFull or n > 1 and string.format(text.ViaJointAll, n) or text.ViaJoint
-        else
-            group.label = n >= 5 and string.format(text.JoinAll, n) or n > 1 and string.format(text.MakeJointAll, n) or text.MakeJoint
-        end
-    end
+    joinTips(tips, wire, pin, carried)
 end
 
 -- The place on a polyline nearest to a point: that place, how far along the polyline it lies, the squared distance
@@ -357,7 +432,9 @@ local function preview(hit, a, b, user)
     hit.piece = between(hit.points, s, e)
     hit.spot, hit.edge = hit.piece[1], hit.piece[#hit.piece]
     local short = hit.tap and hit.total < 2*gap
-    local whole = not hit.tap and hit.held and s <= 0 and e >= hit.total
+    -- The server counts whole centimetres, so what is left of less than one is nothing.
+    local all = not hit.tap and e - s > hit.total - 1
+    local whole = all and hit.held
     local wall = false
     hit.far = short or whole or not hit.spot
     for _, p in ipairs(hit.spot and {hit.spot, hit.edge} or {}) do
@@ -369,7 +446,7 @@ local function preview(hit, a, b, user)
     end
     local meters = (e - s)/100
     local action = hit.tap and hit.label
-        or s <= 0 and e >= hit.total and string.format(text.TakeOff, meters)
+        or all and string.format(text.TakeOff, meters)
         or (s <= 0 or e >= hit.total) and string.format(text.Shorten, meters)
         or string.format(text.Cut, meters)
     if hit.far then action = short and text.Blocked or whole and hit.heldBy or wall and text.Wall or text.TooFar end
@@ -398,21 +475,32 @@ local function choose(cursor, user)
             if p and best < (entry.points and 100 or 400) and (p.X-pos.X)^2 + (p.Y-pos.Y)^2 <= 150*150 then
                 entry.delta = entry.points and best + 50 or best
                 entry.far = not visible(user, sub, p)
-                if not entry.detached then hits[#hits+1] = entry end
-                -- Taking a whole wire no device holds is a choice of its own where a plain cut would leave part of it.
+                hits[#hits+1] = entry
+                -- Taking a whole wire nothing holds is a choice of its own where a plain cut would leave part of it.
                 if cutting and entry.points and not entry.locked and not entry.held and entry.total <= remove then
                     local s, e = span(entry.along, entry.along, entry.total)
-                    if entry.detached or s > 0 or e < entry.total then
+                    if s > 0 or e < entry.total then
                         hits[#hits+1] = {item=entry.item, point=p, points=entry.points, delta=entry.delta, name=entry.name, total=entry.total, far=entry.far, takeAll=true}
                     end
                 end
             end
         end
     end
-    if #hits == 0 then index = 1 return end
     -- A red hint on a wire matters only where nothing under the cursor can be done.
     local actionable = false
-    for _, hit in ipairs(hits) do actionable = actionable or not (hit.blocked or hit.far) end
+    for _, hit in ipairs(hits) do
+        if hit.far then
+            hit.piece, hit.spot = nil, nil
+            hit.hint = hit.points and text.Wall .. "  ·  " .. hit.name or text.Wall
+        elseif hit.takeAll then
+            hit.hint = string.format(text.TakeAll, hit.total/100) .. "  ·  " .. hit.name
+        elseif hit.points and not hit.blocked then
+            preview(hit, hit.along, hit.along, user)
+        else
+            hit.hint = hit.points and hit.label .. "  ·  " .. hit.name or hit.label
+        end
+        actionable = actionable or not (hit.blocked or hit.far)
+    end
     if actionable then
         local kept = {}
         for _, hit in ipairs(hits) do
@@ -420,26 +508,28 @@ local function choose(cursor, user)
         end
         hits = kept
     end
+    if #hits == 0 then chosen = nil return end
     table.sort(hits, function(a,b)
         if a.delta ~= b.delta then return a.delta < b.delta end
         if a.item ~= b.item then return a.item.ID < b.item.ID end
         if a.takeAll ~= b.takeAll then return b.takeAll == true end
-        -- On an open end, starting or finishing a wire comes first, then the joint.
-        return (a.rank or 0) < (b.rank or 0)
+        -- On a free end, starting or finishing a wire comes first, then the joint; power comes before a signal.
+        if (a.rank or 0) ~= (b.rank or 0) then return (a.rank or 0) < (b.rank or 0) end
+        return a.power == true and b.power ~= true
     end)
-    if index > #hits then index = 1 end
-    index = (index - 1 + switched()) % #hits + 1
-    local hit = hits[index]
-    if hit.far then
-        hit.piece, hit.spot = nil, nil
-        hit.hint = hit.points and text.Wall .. "  ·  " .. hit.name or text.Wall
-    elseif hit.takeAll then
-        hit.hint = string.format(text.TakeAll, hit.total/100) .. "  ·  " .. hit.name
-    elseif hit.points and not hit.blocked then
-        preview(hit, hit.along, hit.along, user)
-    else
-        hit.hint = hit.points and hit.label .. "  ·  " .. hit.name or hit.label
+    -- The nearest place counts, or the variant switched to for as long as it stays under the cursor, whatever else comes
+    -- and goes there.
+    local index, kept = 1, nil
+    for i, hit in ipairs(hits) do
+        if chosen and hit.item == chosen.item and hit.free == chosen.free and hit.alt == chosen.alt and hit.takeAll == chosen.takeAll
+            and hit.power == chosen.power and (not hit.free or hit.point == chosen.point) then index, kept = i, hit break end
     end
+    if switched() then
+        index = index % #hits + 1
+        kept = hits[index]
+    end
+    chosen = kept
+    local hit = hits[index]
     if #hits > 1 then hit.hint = hit.hint .. string.format(text.Cycle, modeKey(), index, #hits) end
     return hit
 end
@@ -457,9 +547,9 @@ local function straight(last, p)
 end
 
 -- While a wire is being run, that key offers a joint at the cursor, which ends the run there, and in the sub editor
--- also an open end, which finishes the wire. It stands on the half grid the game puts wire nodes on, anywhere with Alt
+-- also to leave the end there (power is nil), which finishes the wire. It stands on the half grid the game puts wire nodes on, anywhere with Alt
 -- held (Shift in the editor).
-local function placeHere(cursor, user, sub, asEnd)
+local function placeHere(cursor, user, sub, power)
     local point = cursor - sub.DrawPosition - sub.HiddenSubPosition
     if not freeRun(tool.GetComponentString("Wire")) and not (editor and PlayerInput.IsShiftDown()) then
         local step = Submarine.GridSize.X / 2
@@ -473,25 +563,29 @@ local function placeHere(cursor, user, sub, asEnd)
     local pos = user.WorldPosition - sub.Position - sub.HiddenSubPosition
     local far = (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
     local wall = not far and not visible(user, sub, point)
-    local hint = editor and (asEnd and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or wall and text.PointWall or text.PlaceJoint
-    return {item=tool, sub=sub, point=point, place=true, placeEnd=asEnd, blocked=far or wall, hint=string.format(hint, modeKey())}
+    local hint = editor and (power == nil and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or wall and text.PointWall or text.PlaceJoint
+    hint = string.format(hint, modeKey())
+    if power ~= nil and kind(tool.GetComponentString("Wire")) == nil then hint = hint .. "  ·  " .. (power and text.Power or text.Signal) end
+    return {item=tool, sub=sub, point=point, place=true, placeEnd=power == nil, power=power, blocked=far or wall, hint=hint}
 end
 
--- In the sub editor an empty hand points at a joint, sleeve or open end, or at a wire, and Delete takes it away. The
+-- In the sub editor an empty hand points at a joint or sleeve, or at a wire, and Delete takes it away. The
 -- editor does not cull entities, so the boat's items are looked through a few times a second, not every frame.
 local function hover(cursor)
-    local best, hit = math.huge, nil
+    local best, hit, stale = math.huge, nil, {}
     for i in Item.ItemList do
         local sub = i.Submarine
         if sub and not i.Removed and not i.ParentInventory and not i.IsHidden then
             local mouse = cursor - sub.DrawPosition - sub.HiddenSubPosition
             local id = i.Prefab.Identifier.Value
-            if ends[id] then
+            if id == HOLDER then
+                stale[#stale+1] = i
+            elseif meets[id] then
                 local p = i.Position - sub.HiddenSubPosition
                 local d = (p.X-mouse.X)^2 + (p.Y-mouse.Y)^2
                 if d < 144 and d < best then
                     best = d
-                    hit = {item=i, point=p, remove=true, hint=splices[id] and text.DeleteSleeve or id == "vt_wireend" and text.DeleteWire or text.DeleteJoint}
+                    hit = {item=i, point=p, remove=true, hint=splices[id] and text.DeleteSleeve or text.DeleteJoint}
                 end
             elseif i.HasTag("electricalwire") then
                 local w = i.GetComponentString("Wire")
@@ -500,7 +594,7 @@ local function hover(cursor)
                     local points = {}
                     for p in w.GetNodes() do points[#points+1] = p end
                     local p, _, d = locate(points, mouse)
-                    -- An end sitting on a wire wins over that wire.
+                    -- A joint sitting on a wire wins over that wire.
                     if p and d < 64 and d + 50 < best then
                         best = d + 50
                         hit = {item=i, point=p, points=points, remove=true, hint=text.DeleteWire}
@@ -509,6 +603,7 @@ local function hover(cursor)
             end
         end
     end
+    for _, item in ipairs(stale) do editor.clean(item) end
     return hit
 end
 
@@ -557,7 +652,7 @@ local function update()
     end
     if tool ~= item then
         tool, target, supply, placing, working, drag = item, nil, nil, 0, nil, nil
-        nearby, index, nextScan, nextStock, placedJoints = {}, 1, 0, 0, {}
+        nearby, chosen, nextScan, nextStock, placedJoints = {}, nil, 0, 0, {}
     end
     if not user.IsKeyDown(InputType.Aim) then pressed = nil end
     if not item then
@@ -620,9 +715,10 @@ local function update()
     local pin = wire and (wire.Connections[1] or wire.Connections[2])
     if not pin then placing = 0 end
     if not target and pin and pin.Item.Submarine then
-        -- Nothing, a joint here, and in the editor an open end here.
-        placing = (placing + switched()) % (editor and 3 or 2)
-        if placing > 0 then target = placeHere(cursor, user, pin.Item.Submarine, placing == 2) end
+        -- Nothing, a joint here, and in the editor the end here.
+        local kinds = choices(kind(wire))
+        if switched() then placing = (placing + 1) % (#kinds + (editor and 2 or 1)) end
+        if placing > 0 then target = placeHere(cursor, user, pin.Item.Submarine, kinds[placing]) end
     end
     if target then
         -- Otherwise the same click also picks up or uses the item the game focuses under the cursor, red hint or not.
@@ -673,23 +769,58 @@ Hook.Patch("VoidTraitor.WirePlacing", "Barotrauma.Items.Components.Holdable", "I
     if w and (w.Connections[1] == nil) ~= (w.Connections[2] == nil) then ptable.ReturnValue = true end
 end, Hook.HookMethodType.After)
 
--- Putting the roll away mid-run leaves an open end on the server; the game would first clear the run here and show the
--- wire drop until the server's answer comes. A run still at its start is cleared on both sides. In the editor a wire
--- taken out of the hand goes, as in the game.
+-- The game lets a wire fall off the wall once it is plugged into nothing any more (see Traitormod.WireStay in
+-- features/wiring.lua). A wire on its way into an inventory is dropped without a transform. A roll being run, which is
+-- active, has no inventory either while the game swaps it with another item.
+local lifted
+Hook.Patch("VoidTraitor.WireStay", "Barotrauma.Item", "Drop", function(item, args)
+    if editor or item.ParentInventory or not item.HasTag("electricalwire") then return end
+    local w = item.GetComponentString("Wire")
+    if w.Hidden or w.IsActive or away[w] or #nodesOf(w) < 2 then return end
+    if not args["setTransform"] then
+        lifted = w
+        return
+    end
+    -- Thrown out of a panel, it hangs there no longer; the panel tells the server when the button is let go.
+    local user = args["dropper"]
+    local panel = user and user.SelectedItem and user.SelectedItem.GetComponentString("ConnectionPanel")
+    if panel then panel.DisconnectedWires.Remove(w) end
+    args.PreventExecution = true
+end, Hook.HookMethodType.Before)
+
+Hook.Patch("VoidTraitor.WireLifted", "Barotrauma.Item", "Drop", function() lifted = nil end, Hook.HookMethodType.After)
+
+-- A device taken off the wall or removed leaves its wires there, on the server too (letGo in features/wiring.lua), which
+-- tells how they hang.
+local function letGo(item, panel)
+    if editor or not panel then return end
+    local kept = {}
+    for w in panel.GetAllWires() do
+        if not w.Item.ParentInventory and not w.Hidden and w.Item.HasTag("electricalwire") and #nodesOf(w) > 1 then kept[#kept+1] = w end
+    end
+    for _, w in ipairs(kept) do w.RemoveConnection(item) end
+end
+local panelType = "Barotrauma.Items.Components.ConnectionPanel"
+Hook.Patch("VoidTraitor.WireDetach", "Barotrauma.Items.Components.Pickable", "DropConnectedWires", function(pickable)
+    letGo(pickable.Item, pickable.Item.GetComponentString("ConnectionPanel"))
+end, Hook.HookMethodType.Before)
+Hook.Patch("VoidTraitor.WireRemoved", panelType, "RemoveComponentSpecific", function(panel) letGo(panel.Item, panel) end, Hook.HookMethodType.Before)
+
+-- Putting the roll away mid-run leaves the wire on the wall on the server; the game would first clear the run here and
+-- show the wire drop until the server's answer comes. A run still at its start is cleared on both sides. In the editor
+-- a wire taken out of the hand goes, as in the game.
 for _, method in ipairs({"Unequip", "Drop"}) do
     Hook.Patch("VoidTraitor.WireKeep" .. method, wireType, method, function(w, args)
-        if editor or not (w.Connections[1] or w.Connections[2]) or not w.Item.HasTag("electricalwire") or (pulled and w == pulled.wire) then return end
-        local count = 0
-        for _ in w.GetNodes() do count = count + 1 end
-        if count < 2 then return end
+        if editor or not pinOf(w) or not w.Item.HasTag("electricalwire") or w == lifted or #nodesOf(w) < 2 then return end
         w.IsActive = false
+        away[w] = true
         -- Item.Drop has already let the roll fall at the player's feet.
         if w.Item.body then w.Item.body.Enabled = false end
         args.PreventExecution = true
     end, Hook.HookMethodType.Before)
 end
 
--- The wire under the cursor, and the wires of an open end under it, are lit the way the game lights an item in focus:
+-- The wire under the cursor, and the wires of a free end under it, are lit the way the game lights an item in focus:
 -- drawn with the world, so walls and darkness hide them as they hide the wire itself. The game clears the light every
 -- update, so it is set again right before each frame is drawn.
 Hook.Patch("VoidTraitor.WireLight", editor and "Barotrauma.SubEditorScreen" or "Barotrauma.GameScreen", "Draw",
@@ -726,31 +857,21 @@ Hook.Patch("VoidTraitor.WirePanel", wireType, "TryConnect", function(w, args)
     end
 end, Hook.HookMethodType.Before)
 
--- The hanging tail of an open end takes the colour of its wire. The server does not send item colours, so each
--- client sets it when the end's wiring arrives.
-local function tint(item)
-    if item.Prefab.Identifier.Value ~= "vt_wireend" then return end
-    for c in item.GetComponentString("ConnectionPanel").Connections do
-        for w in c.Wires do
-            item.SpriteColor = w.Item.SpriteColor
-            return
-        end
-    end
-end
-
--- The server finishes a wire that this inventory may still hold, e.g. an open end left when the roll is put away.
--- The game takes a connected wire out of the inventory only through its picker, which is unset here; otherwise
--- the delayed inventory sync drops the wire later and that drop clears its connections.
-Hook.Patch("VoidTraitor.WireFinished", "Barotrauma.Items.Components.ConnectionPanel", "ClientEventRead", function(panel)
+-- The server finishes a wire that this inventory may still hold. The game takes a connected wire out of the inventory
+-- only through its picker, which is unset here; otherwise the delayed inventory sync drops the wire later and that drop
+-- clears its connections.
+Hook.Patch("VoidTraitor.WireFinished", panelType, "ClientEventRead", function(panel)
     for c in panel.Connections do
         for w in c.Wires do
             if w.Connections[1] and w.Connections[2] and w.DropOnConnect and w.Item.ParentInventory then
                 w.Item.ParentInventory.RemoveItem(w.Item)
             end
+            steady(w)
         end
     end
-    tint(panel.Item)
 end, Hook.HookMethodType.After)
+
+Hook.Patch("VoidTraitor.WireSteady", wireType, "ClientEventRead", steady, Hook.HookMethodType.After)
 
 -- The game uses what both hands hold on a click, so one spent on a target places no node of a roll in the other hand.
 Hook.Patch("VoidTraitor.WireTap", wireType, "Use", function(w, args)
@@ -863,65 +984,40 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
     end
 end, Hook.HookMethodType.Before)
 
--- The game carries a wire out of a panel as an item, its icon on the cursor and into an inventory slot, only while
--- nothing holds its other end (Connection.DrawConnections, Character.CanInteractWith). An open end of ours holds
--- nothing, so while a wire that runs from this panel to one is dragged, it lets go of that end here, and the game does
--- the rest; the server lets the wire into the inventory, up to one roll, and takes the end away. Let go anywhere else,
--- the wire is back on its end, as on the server. A wire in a joint or sleeve stays there, as one in another device does.
--- The editor lets any wire out of a panel.
-local function unpull()
-    local user, w, pin = Character.Controlled, pulled.wire, pulled.pin
-    if not w.Item.Removed and not w.Item.ParentInventory then
-        if connection.DraggingConnected == w and user and user.SelectedItem == pulled.device then return end
-        -- The drag is over, or the panel closed under it. The game may still drop the item it carries until the button
-        -- is let go, in the frame after that at the latest.
-        if not pin.Item.Removed and not w.IsConnectedTo(pin.Item) and w.TryConnect(pin, false, false) then pin.ConnectWire(w) end
-        if PlayerInput.PrimaryMouseButtonHeld() then return end
-        if not pulled.released then pulled.released = true return end
-    end
-    Hook.Remove("think", "VoidTraitor.WirePull")
-    pulled = nil
-end
-
-Hook.Patch("VoidTraitor.WirePull", "Barotrauma.Items.Components.ConnectionPanel", "DrawConnections", function(panel)
+-- As cutters do not take a long wire whole, none longer than one roll comes out of a panel, and the server refuses it.
+-- The game carries a wire out only while it may be used (Inventory.UpdateDragging, Character.CanInteractWith), which a
+-- locked one may not; the lock is this client's own, and lasts while the wire is dragged.
+Hook.Patch("VoidTraitor.WirePull", panelType, "DrawConnections", function(panel)
     local w = connection.DraggingConnected
-    if editor or pulled or not w or w.Locked or not w.Item.HasTag("electricalwire") then return end
-    local a, b = w.Connections[1], w.Connections[2]
-    local function open(c) return c and c.Item.Prefab.Identifier.Value == "vt_wireend" and c end
-    local pin = open(a) or open(b)
-    if not pin then return end
-    local other = a
-    if pin == a then other = b end
-    if other and other.Item ~= panel.Item then return end
-    if not other then
-        local hanging = false
-        for x in panel.DisconnectedWires do hanging = hanging or x == w end
-        if not hanging then return end
-    end
-    local now = Timer.GetTime()
+    if editor or tooLong or not w or w.Locked or not loose(w) or not w.Item.HasTag("electricalwire") or w.Item.ParentInventory then return end
     if not spool then
+        local now = Timer.GetTime()
         if now >= requested then send() requested = now + 2 end
         return
     end
-    if math.floor(w.Length + 0.5) > spool then
-        if not notice or now >= untilTime then notice, untilTime = string.format(text.TooLong, spool/100), now + 2.5 end
-        return
-    end
-    pulled = {wire=w, pin=pin, device=panel.Item}
-    w.RemoveConnection(pin.Item)
-    Hook.Add("think", "VoidTraitor.WirePull", unpull)
+    if math.floor(w.Length + 0.5) <= spool then return end
+    tooLong = w
+    w.Locked = true
+    notice, untilTime = string.format(text.TooLong, spool/100), Timer.GetTime() + 2.5
+    Hook.Add("think", "VoidTraitor.WirePull", function()
+        local user = Character.Controlled
+        if connection.DraggingConnected == w and user and user.SelectedItem == panel.Item then return end
+        w.Locked = false
+        tooLong = nil
+        Hook.Remove("think", "VoidTraitor.WirePull")
+    end)
 end, Hook.HookMethodType.Before)
 
--- Let go outside any inventory, the game drops the carried item at the player's feet; the wire stays on its end instead.
-Hook.Patch("VoidTraitor.WirePullDrop", "Barotrauma.Item", "Drop", function(item, ptable)
-    if pulled and item == pulled.wire.Item and ptable["setTransform"] then ptable.PreventExecution = true end
-end, Hook.HookMethodType.Before)
-
--- A wire to one of our ends or joints is named after the devices it leads to beyond them.
+-- A wire to a joint or sleeve is named after the devices it leads to beyond it, and one with a free end says so.
 Hook.Patch("VoidTraitor.WireLabel", connectionType, "GetWireLabel", function(_, ptable)
     local w, own = ptable["wire"], ptable["connection"]
     local recipient = w.OtherConnection(own)
-    if not recipient or w.Item.IsDisabled or not ends[recipient.Item.Prefab.Identifier.Value] then return end
+    if w.Item.IsDisabled then return end
+    if not recipient then
+        if not w.Locked and not w.Item.ParentInventory then ptable.ReturnValue = RawLString(text.Nowhere) end
+        return
+    end
+    if not meets[recipient.Item.Prefab.Identifier.Value] then return end
     local now = Timer.GetTime()
     local cached = labels[w]
     if not cached or cached.own ~= own or now >= cached.time then
@@ -933,7 +1029,7 @@ Hook.Patch("VoidTraitor.WireLabel", connectionType, "GetWireLabel", function(_, 
                     local far = x ~= w and x.OtherConnection(c)
                     if far and not seen[far.Item] then
                         seen[far.Item] = true
-                        if ends[far.Item.Prefab.Identifier.Value] then
+                        if meets[far.Item.Prefab.Identifier.Value] then
                             queue[#queue+1] = far.Item
                         else
                             found[#found+1] = far.Item.Name .. " (" .. far.DisplayName.Value .. ")"
@@ -959,21 +1055,18 @@ end
 Hook.Add("item.equip", "VoidTraitor.Wiring", function(item, user)
     if user == Character.Controlled and inHand(item) then start() end
 end)
--- Ends that were already wired before this client joined have no wiring event to tint them.
-local function tintAll()
-    for item in Item.ItemList do tint(item) end
-end
+-- A boat is loaded with the body of a wire plugged into nothing on.
 Hook.Add("roundStart", "VoidTraitor.Wiring", function()
-    tintAll()
+    for item in Item.ItemList do
+        local w = item.HasTag("electricalwire") and item.GetComponentString("Wire")
+        if w and loose(w) then steady(w) end
+    end
     start()
 end)
 Hook.Add("roundEnd", "VoidTraitor.Wiring", function()
     Hook.Remove("think", "VoidTraitor.Wiring")
     Hook.Remove("think", "VoidTraitor.WirePull")
-    nearby, tool, target, click, notice, spool, requested, placing, labels, working, drag, pulled = {}, nil, nil, nil, nil, nil, 0, 0, {}, nil, nil, nil
+    away, nearby, tool, target, click, notice, spool, requested, placing, labels, working, drag, tooLong = {}, {}, nil, nil, nil, nil, nil, 0, 0, {}, nil, nil, nil
 end)
 -- The editor has no round, and an empty hand there still points at things to delete.
-if Game.RoundStarted or editor then
-    tintAll()
-    start()
-end
+if Game.RoundStarted or editor then start() end
