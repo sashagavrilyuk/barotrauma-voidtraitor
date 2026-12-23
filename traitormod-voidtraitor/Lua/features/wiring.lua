@@ -142,12 +142,15 @@ local function payment(user, roll, cost)
     end
 end
 
--- A run that the roll in hand keeps going from is paid from the other rolls first, partial ones before full ones, and
--- from that roll only once they run out.
+-- A run that the roll in hand keeps going from: a full one stays full for as long as the other rolls can pay, a partial
+-- one stays the only partial roll the player has.
 local function consume(user, roll, cost)
-    local taken = math.min(cost, budget(user, roll) - amount(roll))
-    restock(user, roll.Prefab, -taken, roll)
-    setStock(roll, amount(roll) - (cost - taken))
+    local left = budget(user, roll) - cost
+    local own = amount(roll) < spool and left % spool or spool
+    if own < spool / 100 then own = own + spool end
+    own = math.min(own, left)
+    restock(user, roll.Prefab, amount(roll) - cost - own, roll)
+    setStock(roll, own)
 end
 
 local function notify(item)
