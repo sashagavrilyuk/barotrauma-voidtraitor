@@ -22,12 +22,16 @@ local nearby, chosen, labels, placedJoints = {}, nil, {}, {}
 local away = {}
 local nextScan, nextStock, requested, untilTime = 0, 0, 0, 0
 local supply, available, count, cutting, tapping, click, aside, pressed
-local placing = 0
--- The sub editor has no server: there the same choices are carried out on this client, without rolls or cutters.
+-- What a click on an empty place does while a wire is being run, out of so many: a node (0), a joint, an end.
+local placing, places = 0, 2
+-- The game's own words for its free placement key, shown while a wire is being run.
+local freePlacement
+-- The sub editor has no server: there the same choices are carried out on this client at once, without rolls, reach or
+-- a limit to a cut.
 local editor
 if Game.IsSubEditor then
     editor = assert(loadfile(packPath .. "/Lua/client/wiring_editor.lua"))({LINK = LINK, BLOCKED = BLOCKED, LIMIT = LIMIT, JOINT = JOINT, UNJOINT = UNJOINT})
-    gap = editor.gap
+    gap, most, remove = editor.gap, math.huge, math.huge
 end
 local wireType = "Barotrauma.Items.Components.Wire"
 local descriptor = LuaUserData.RegisterType(wireType)
@@ -63,6 +67,7 @@ end
 local function send(item, choice)
     if editor then
         local code, amount = editor.apply(item, choice)
+        nextScan = 0
         if code then answer(code, amount) end
         return
     end
@@ -441,7 +446,7 @@ local function preview(hit, a, b, user)
     local whole = all and hit.held
     local wall = false
     hit.far = short or whole or not hit.spot
-    for _, p in ipairs(hit.spot and {hit.spot, hit.edge} or {}) do
+    for _, p in ipairs(not editor and hit.spot and {hit.spot, hit.edge} or {}) do
         if (p.X-pos.X)^2 + (p.Y-pos.Y)^2 > 150*150 then
             hit.far = true
         elseif not visible(user, sub, p) then
@@ -565,11 +570,11 @@ local function placeHere(cursor, user, sub, power)
         if last then point = straight(last, point) end
     end
     local pos = user.WorldPosition - sub.Position - sub.HiddenSubPosition
-    local far = (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
+    local far = not editor and (point.X-pos.X)^2 + (point.Y-pos.Y)^2 > 150*150
     local wall = not far and not visible(user, sub, point)
-    local hint = editor and (power == nil and text.EditorPlaceEnd or text.EditorPlaceJoint) or far and text.PointBack or wall and text.PointWall or text.PlaceJoint
-    hint = string.format(hint, modeKey())
+    local hint = power == nil and text.PlaceEnd or far and text.TooFar or wall and text.Wall or text.PlaceJoint
     if power ~= nil and kind(tool.GetComponentString("Wire")) == nil then hint = hint .. "  ·  " .. (power and text.Power or text.Signal) end
+    hint = hint .. string.format(text.Cycle, modeKey(), placing + 1, places)
     return {item=tool, sub=sub, point=point, place=true, placeEnd=power == nil, power=power, blocked=far or wall, hint=hint}
 end
 
@@ -657,6 +662,13 @@ local function update()
     if tool ~= item then
         tool, target, supply, placing, working, drag = item, nil, nil, 0, nil, nil
         nearby, chosen, nextScan, nextStock, placedJoints = {}, nil, 0, 0, {}
+        if item and not editor then
+            local words = RichString.Rich(TextManager.ParseInputTypes(TextManager.Get("Holdable.FreePlacement")))
+            -- The colours are there only once the text has been read. The key comes first, in a colour of its own.
+            freePlacement = {label=words.SanitizedValue}
+            local key = words.RichTextData and words.RichTextData[1]
+            if key then freePlacement.key, freePlacement.color = freePlacement.label:sub(1, key.EndIndex + 1), key.Color end
+        end
     end
     if not user.IsKeyDown(InputType.Aim) then pressed = nil end
     if not item then
@@ -704,7 +716,7 @@ local function update()
         end
         if not drag.far and not drag.item.Removed then
             send(item, drag)
-            work(drag, now)
+            if not editor then work(drag, now) end
         end
         drag = nil
     end
@@ -721,7 +733,8 @@ local function update()
     if not target and pin and pin.Item.Submarine then
         -- Nothing, a joint here, and in the editor the end here.
         local kinds = choices(kind(wire))
-        if switched() then placing = (placing + 1) % (#kinds + (editor and 2 or 1)) end
+        places = #kinds + (editor and 2 or 1)
+        if switched() then placing = (placing + 1) % places end
         if placing > 0 then target = placeHere(cursor, user, pin.Item.Submarine, kinds[placing]) end
     end
     if target then
@@ -817,7 +830,7 @@ Hook.Patch("VoidTraitor.WireRemoved", panelType, "RemoveComponentSpecific", func
 -- a wire taken out of the hand goes, as in the game.
 for _, method in ipairs({"Unequip", "Drop"}) do
     Hook.Patch("VoidTraitor.WireKeep" .. method, wireType, method, function(w, args)
-        if editor or not w.Item.HasTag("electricalwire") or w == lifted or #nodesOf(w) < 2 then return end
+        if editor or not w.Item.HasTag("electricalwire") or w == lifted or w.Length < 16 then return end
         w.IsActive = false
         away[w] = true
         -- Item.Drop has already let the roll fall at the player's feet.
@@ -837,6 +850,13 @@ Hook.Patch("VoidTraitor.WireLight", editor and "Barotrauma.SubEditorScreen" or "
         if not item.Removed then item.IsHighlighted = true end
     end
 end, Hook.HookMethodType.Before)
+
+-- In the sub editor a click on a wire also selects it or drags its nodes; with cutters in hand it only cuts.
+if editor then
+    Hook.Patch("VoidTraitor.WireCutting", wireType, "UpdateEditing", {"System.Collections.Generic.List`1[[Barotrauma.Items.Components.Wire]]"}, function(_, args)
+        if tool and cutting then args.PreventExecution = true end
+    end, Hook.HookMethodType.Before)
+end
 
 -- The panel predicts a drop locally. Refuse before the wire leaves the hand.
 Hook.Patch("VoidTraitor.WirePanel", wireType, "TryConnect", function(w, args)
@@ -915,9 +935,11 @@ end, Hook.HookMethodType.Before)
 local function hintBottom(user)
     local ghost = Common.IsAdminGhost() and rawget(_G, GHOST_STATE_KEY)
     if ghost and not ghost.Disabled and ghost.ButtonRoot then return ghost.ButtonRoot.Rect.Top end
-    local top = 0
+    -- Only the pockets count: the sub editor raises the hotbar, but not the slots of worn items (CreateDummyCharacter).
+    local top, slot, types = 0, 0, user.Inventory.SlotTypes
     for position in user.Inventory.SlotPositions do
-        if position.Y > top then top = position.Y end
+        slot = slot + 1
+        if types[slot] == InvSlotType.Any and position.Y > top then top = position.Y end
     end
     -- Item state bars are drawn above the slots.
     return top - layout.Padding / 2 - inventory.ContainedIndicatorHeight
@@ -956,8 +978,16 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
                     line(string.format(text.Route, used/100, math.max(0, available-used)/100), used > available and red or yellow)
                     line(text.Anchor, yellow)
                 end
-                if not target and not user.HasSelectedAnyItem then
-                    line(string.format(editor and text.EditorJointHint or text.JointHint, modeKey()), yellow)
+                if not user.HasSelectedAnyItem and (not target or target.place) then
+                    if not target then line(string.format(editor and text.EditorJointHint or text.JointHint, modeKey(), places), yellow) end
+                    -- As for an item being attached (Holdable.DrawHUD): at the place it goes to, gone once the key is held.
+                    if freePlacement and not freeRun(w) then
+                        local sub = pin.Item.Submarine
+                        local at = (target and target.point or w.newNodePos) + sub.DrawPosition + sub.HiddenSubPosition
+                        at = cam.WorldToScreen(at - Vector2(2, GUI.yScale * 30))
+                        GUI.DrawString(sb, at, freePlacement.label, GUI.Style.TextColorNormal.Value, Color.Black * 0.7, 2, font)
+                        if freePlacement.key then GUI.DrawString(sb, at, freePlacement.key, freePlacement.color, nil, 0, font) end
+                    end
                 end
                 if count <= 1 and pin.Item.ID == placedJoints[#placedJoints] then line(text.UndoJoint, yellow) end
             end
@@ -984,7 +1014,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
         end
         mark(target.spot or target.point, piece and red or color)
         line(target.hint, color)
-        if piece and not drag then line(string.format(text.DragHint, most/100), yellow) end
+        if piece and not drag then line(editor and text.EditorDragHint or string.format(text.DragHint, most/100), yellow) end
     elseif ready and cutting and not aside and not user.HasSelectedAnyItem then
         line(text.CutHint, yellow)
     end

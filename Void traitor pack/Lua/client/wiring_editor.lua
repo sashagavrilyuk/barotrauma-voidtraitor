@@ -1,6 +1,6 @@
 -- Wiring in the sub editor, where there is no server: the choices client/wiring.lua offers are carried out here at once,
--- by the rules of the round (server features/wiring.lua), without rolls, lengths or other players. Loaded by wiring.lua
--- only in the sub editor.
+-- by the rules of the round (server features/wiring.lua), without rolls, lengths or other players, and the cutters are
+-- kept at hand. Loaded by wiring.lua only in the sub editor.
 local codes = ...
 local LINK, BLOCKED, LIMIT, JOINT, UNJOINT = codes.LINK, codes.BLOCKED, codes.LIMIT, codes.JOINT, codes.UNJOINT
 local HOLDER = "vt_wireend"
@@ -510,6 +510,62 @@ local function tap(roll, w, pos, power)
     return LINK
 end
 
+-- A panel keeps a wire unplugged in it hanging there and sparking; one cut off there no longer does.
+local function unhook(w, point)
+    local sub = w.Item.Submarine
+    for item in Item.ItemList do
+        local panel = item.Submarine == sub and item.GetComponentString("ConnectionPanel")
+        if panel and panel.DisconnectedWires.Contains(w) and distance(item.Position - sub.HiddenSubPosition, point) < 100 then
+            panel.DisconnectedWires.Remove(w)
+        end
+    end
+end
+
+-- Cutters take the piece between two places on a wire, and what is left keeps free ends there. As in the round, a wire
+-- goes whole only when it is plugged into nothing.
+local function cut(w, here, there, whole)
+    local sub, a, b = w.Item.Submarine, w.Connections[1], w.Connections[2]
+    local points = course(w, 1)
+    local from, total = nearest(points, here)
+    local to = nearest(points, there)
+    if not from or not to then return BLOCKED end
+    local s, e = math.min(from, to), math.max(from, to)
+    if whole or s < 1 then s = 0 end
+    if whole or e > total - 1 then e = total end
+    if s == 0 and e == total then
+        if a or b then return BLOCKED end
+        remove(w.Item)
+        return
+    end
+    local first, rest = split(points, s)
+    local last = select(2, split(rest, e - s))
+    if s == 0 or e == total then
+        local slot = s == 0 and 1 or 2
+        local c = w.Connections[slot]
+        if c then w.RemoveConnection(c.Item) else unhook(w, course(w, slot)[1]) end
+        w.SetNodes(slot == 1 and last or first)
+        hang(w)
+        if c then settle(c.Item) end
+        return
+    end
+    local piece = spawn(w.Item.Prefab.Identifier.Value, first[#first] + sub.HiddenSubPosition, sub)
+    local other = piece.GetComponentString("Wire")
+    piece.SpriteColor = w.Item.SpriteColor
+    -- A wire hanging from a panel stays the piece on that side, so the new one takes the side that is plugged in.
+    local moved, slot = b, 2
+    if a and not b then moved, slot = a, 1 end
+    if moved then
+        w.RemoveConnection(moved.Item)
+        put(other, slot, moved)
+    else
+        unhook(w, points[#points])
+    end
+    w.SetNodes(slot == 2 and first or last)
+    other.SetNodes(slot == 2 and last or first)
+    hang(w)
+    hang(other)
+end
+
 -- Delete takes a joint or sleeve out, its wires keep their ends there; a wire goes whole.
 local function removeTarget(item)
     local id = item.Prefab.Identifier.Value
@@ -525,8 +581,11 @@ local function removeTarget(item)
 end
 
 local function dispatch(tool, choice)
-    if choice.remove then return removeTarget(choice.item) end
+    if choice.remove or choice.removeJoint then return removeTarget(choice.item) end
     local w, target = tool.GetComponentString("Wire"), choice.item
+    if not w then
+        return cut(target.GetComponentString("Wire"), choice.spot or choice.point, choice.edge or choice.point, choice.takeAll)
+    end
     if choice.place then return place(w, choice.point, choice.power) end
     if choice.undo then return undo(w, target) end
     if meets[target.Prefab.Identifier.Value] then return link(w, target) end
@@ -562,9 +621,39 @@ local function follow(w)
     end
 end
 
+-- Wiring mode gives a screwdriver for the panels; the cutters wait in the first pocket and trade places with it in the
+-- right hand. The left hand is the editor's: picking a wire there removes whatever it held (SubEditorScreen.SelectWire).
+local swaps = {vt_wirecutters = "screwdriver", screwdriver = "vt_wirecutters"}
+local function carried(user, id)
+    for item in user.Inventory.AllItems do
+        if item.Prefab.Identifier.Value == id then return item end
+    end
+end
+
+Hook.Patch("VoidTraitor.WireEditorTools", "Barotrauma.CharacterInventory", "QuickUseItem", function(inventory, args)
+    local user, item = Character.Controlled, args["item"]
+    local id = item.Prefab.Identifier.Value
+    if not swaps[id] or not Game.SubEditorScreen.WiringMode or not user or item.ParentInventory ~= user.Inventory then return end
+    args.PreventExecution = true
+    local right = inventory.FindLimbSlot(InvSlotType.RightHand)
+    if inventory.GetItemAt(right) == item then item = carried(user, swaps[id]) end
+    if not item then return end
+    -- A wire in hand leads, so cutters asked for next to it could not cut.
+    local held = inventory.GetItemInLimbSlot(InvSlotType.LeftHand)
+    if item.Prefab.Identifier.Value == "vt_wirecutters" and held and held.HasTag("electricalwire") then
+        held.Drop(nil)
+        held.Remove()
+    end
+    inventory.TryPutItem(item, right, true, false, user)
+end, Hook.HookMethodType.Before)
+
 -- What the editor itself takes away (a deleted wire, a wire dropped from the hand) leaves holders and sleeves as the
 -- round would, once the editor's own removal is over.
 function Editor.update()
+    local user = Character.Controlled
+    if user and user.Inventory and Game.SubEditorScreen.WiringMode and not carried(user, "vt_wirecutters") then
+        user.Inventory.TryPutItem(Item.__new(ItemPrefab.Prefabs["vt_wirecutters"], Vector2.Zero, nil), nil, {InvSlotType.Any})
+    end
     local dragged = wireClass.DraggingWire
     if dragged and live(dragged.Item) then follow(dragged) end
     if #pending == 0 then return end
