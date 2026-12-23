@@ -594,7 +594,8 @@ local function hover(cursor)
                 local d = (p.X-mouse.X)^2 + (p.Y-mouse.Y)^2
                 if d < 144 and d < best then
                     best = d
-                    hit = {item=i, point=p, remove=true, hint=splices[id] and text.DeleteSleeve or text.DeleteJoint}
+                    hit = {item=i, point=p, remove=true, hint=splices[id] and text.DeleteSleeve or text.DeleteJoint,
+                        move=splices[id] and text.MoveSleeve or text.MoveJoint}
                 end
             elseif i.HasTag("electricalwire") then
                 local w = i.GetComponentString("Wire")
@@ -851,10 +852,11 @@ Hook.Patch("VoidTraitor.WireLight", editor and "Barotrauma.SubEditorScreen" or "
     end
 end, Hook.HookMethodType.Before)
 
--- In the sub editor a click on a wire also selects it or drags its nodes; with cutters in hand it only cuts.
+-- In the sub editor a click on a wire also selects it or drags its nodes. With cutters in hand it only cuts, and at a
+-- joint an empty hand moves the joint.
 if editor then
-    Hook.Patch("VoidTraitor.WireCutting", wireType, "UpdateEditing", {"System.Collections.Generic.List`1[[Barotrauma.Items.Components.Wire]]"}, function(_, args)
-        if tool and cutting then args.PreventExecution = true end
+    Hook.Patch("VoidTraitor.WireEditing", wireType, "UpdateEditing", {"System.Collections.Generic.List`1[[Barotrauma.Items.Components.Wire]]"}, function(_, args)
+        if tool and cutting or not tool and editor.steer() then args.PreventExecution = true end
     end, Hook.HookMethodType.Before)
 end
 
@@ -1014,6 +1016,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
         end
         mark(target.spot or target.point, piece and red or color)
         line(target.hint, color)
+        if target.move then line(target.move, yellow) end
         if piece and not drag then line(editor and text.EditorDragHint or string.format(text.DragHint, most/100), yellow) end
     elseif ready and cutting and not aside and not user.HasSelectedAnyItem then
         line(text.CutHint, yellow)

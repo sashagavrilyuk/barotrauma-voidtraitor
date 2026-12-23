@@ -10,6 +10,7 @@ local splices = {vt_powersplice = true, vt_signalsplice = true}
 local SIGNAL_JOINTS = 32
 local wireType = "Barotrauma.Items.Components.Wire"
 local wireClass = LuaUserData.CreateStatic(wireType)
+local mapEntity = LuaUserData.CreateStatic("Barotrauma.MapEntity")
 local Editor = {gap = Submarine.GridSize.X}
 local placed, leaving, pending = {}, {}, {}
 local applying = false
@@ -457,7 +458,16 @@ local function undo(w, joint)
     w.RemoveConnection(joint)
     w.SetNodes({})
     if tapped then
-        fuse({w = tapped[2], slot = 1}, {w = tapped[1], slot = 2}, joint, pin.IsPower)
+        -- The wire is the one it was, with the nodes it had: joined end to end it would keep one where it was cut.
+        local wire, rest = tapped[1], tapped[2]
+        local far = rest.Connections[2]
+        unplugAll(joint)
+        if far then rest.RemoveConnection(far.Item) end
+        remove(rest.Item)
+        remove(joint)
+        if far then put(wire, 2, far) end
+        wire.SetNodes(entry.points)
+        hang(wire)
     else
         takeOut(joint)
     end
@@ -501,7 +511,7 @@ local function tap(roll, w, pos, power)
     if not pin then
         put(roll, 1, c)
         roll.SetNodes({point})
-        placed[joint] = {roll = roll, tapped = {w, rest}}
+        placed[joint] = {roll = roll, tapped = {w, rest}, points = points}
         return JOINT, joint.ID
     end
     put(roll, 3 - slotOf(roll, pin), c)
@@ -607,18 +617,120 @@ function Editor.apply(tool, choice) return apart(dispatch, tool, choice) end
 -- With an empty hand no run is under way, so a holder still there is one a boat was saved with.
 function Editor.clean(item) apart(settle, item) end
 
--- The game drags only the node at the end of a wire. A joint or sleeve there goes with it, and takes the ends of its
--- other wires along, as any item moved in the editor does (ConnectionPanel.MoveConnectedWires); it leaves out the wire
--- being dragged, which is selected.
-local function follow(w)
+local function spotOf(joint) return joint.Position - joint.Submarine.HiddenSubPosition end
+
+-- The node a wire has at one of its slots, counted from 0 as the game does.
+local function endNode(w, slot)
     local p = nodes(w)
-    for slot, at in ipairs(#p > 1 and {p[1], p[#p]} or {}) do
-        local c = w.Connections[slot]
-        if c and meets[c.Item.Prefab.Identifier.Value] then
-            local off = at - (c.Item.Position - c.Item.Submarine.HiddenSubPosition)
-            if math.abs(off.X) > 0.5 or math.abs(off.Y) > 0.5 then c.Item.Move(off, false) end
+    local index = slot == 1 and 1 or #p
+    return index - 1, p[index]
+end
+
+-- The wires of a joint or sleeve end on it, wherever it is moved. A selected one the game may still be moving itself.
+local function align(joint, selected)
+    for _, w in ipairs(wiresOn(joint)) do
+        local index, at = endNode(w, w.Connections[1] and w.Connections[1].Item == joint and 1 or 2)
+        if at and (selected or not w.Item.IsSelected) then w.MoveNode(index, spotOf(joint) - at) end
+    end
+end
+
+-- When an item is moved, the game takes along the wire ends inside its outline, looking at the first node of a wire
+-- first. That is the wrong end if a joint is hidden behind the device the wire comes from.
+local panelType = "Barotrauma.Items.Components.ConnectionPanel"
+local resting
+Hook.Patch("VoidTraitor.WireEditorRest", panelType, "MoveConnectedWires", function(panel)
+    resting = {}
+    for _, w in ipairs(wiresOn(panel.Item)) do
+        for slot = 1, 2 do
+            local c = w.Connections[slot]
+            if c and c.Item ~= panel.Item and meets[c.Item.Prefab.Identifier.Value] then
+                local _, at = endNode(w, slot)
+                if at then resting[#resting + 1] = {wire = w, slot = slot, at = at} end
+            end
         end
     end
+end, Hook.HookMethodType.Before)
+
+Hook.Patch("VoidTraitor.WireEditorMove", panelType, "MoveConnectedWires", function(panel, args)
+    local amount = args["amount"]
+    for _, rest in ipairs(resting) do
+        local index, at = endNode(rest.wire, rest.slot)
+        if distance(at, rest.at) > 0 then
+            rest.wire.MoveNode(index, amount * -1)
+            index = endNode(rest.wire, 3 - rest.slot)
+            rest.wire.MoveNode(index, amount)
+        end
+    end
+    if meets[panel.Item.Prefab.Identifier.Value] then align(panel.Item) end
+end, Hook.HookMethodType.After)
+
+local function jointAt(cursor, items)
+    local best, joint = 12, nil
+    for item in items do
+        if meets[item.Prefab.Identifier.Value] and live(item) and not item.IsHidden and item.Submarine then
+            local d = distance(cursor, item.WorldPosition)
+            if d < best then best, joint = d, item end
+        end
+    end
+    return joint
+end
+
+-- At a joint or sleeve the game would take the end of one wire off it, by the mouse or an arrow key. There it is the
+-- joint that moves, with all its wires. Returns whether the game is to leave the wires alone in this update.
+local grabbed
+function Editor.steer()
+    local cursor = Game.SubEditorScreen.Cam.ScreenToWorld(PlayerInput.MousePosition)
+    local held = PlayerInput.PrimaryMouseButtonHeld()
+    if grabbed and not (held and live(grabbed.joint)) then
+        -- A click that moved nothing selects a wire, as in the game.
+        local moved = grabbed.moved
+        grabbed = nil
+        return moved
+    end
+    if not grabbed then
+        if GUI.MouseOn or wireClass.DraggingWire or PlayerInput.IsCtrlDown() then return false end
+        local nudge = mapEntity.GetNudgeAmount(false)
+        local nudged = nudge.X ~= 0 or nudge.Y ~= 0
+        local joint
+        if nudged or PlayerInput.PrimaryMouseButtonDown() then
+            joint = jointAt(cursor, Item.ItemList)
+        elseif held then
+            -- Pressed elsewhere, the button takes hold of the selected wire once the cursor comes to its end.
+            local ends = {}
+            for entity in mapEntity.SelectedList do
+                local w = LuaUserData.IsTargetType(entity, "Barotrauma.Item") and entity.GetComponentString("Wire")
+                for slot = 1, w and 2 or 0 do
+                    if w.Connections[slot] then ends[#ends + 1] = w.Connections[slot].Item end
+                end
+            end
+            local index = 0
+            joint = jointAt(cursor, function() index = index + 1 return ends[index] end)
+        end
+        if not joint then return false end
+        if nudged then
+            joint.Move(nudge, false)
+            align(joint, true)
+            return true
+        end
+        grabbed = {joint = joint, from = cursor}
+    end
+    Character.Controlled.DisableInteract = true
+    Character.Controlled.ClearInputs()
+    local joint, free = grabbed.joint, PlayerInput.IsShiftDown()
+    -- As far as the game lets the cursor go before it starts to drag a node, and on the same half grid.
+    if not grabbed.moved and not free and distance(cursor, grabbed.from) < 11 then return true end
+    grabbed.moved = true
+    local at = cursor - joint.Submarine.Position - joint.Submarine.HiddenSubPosition
+    if not free then
+        local step = Submarine.GridSize.X / 2
+        at = Vector2(math.floor(at.X / step + 0.5) * step, math.floor(at.Y / step + 0.5) * step)
+    end
+    local off = at - spotOf(joint)
+    if math.abs(off.X) >= 1 or math.abs(off.Y) >= 1 then
+        joint.Move(off, false)
+        align(joint, true)
+    end
+    return true
 end
 
 -- Wiring mode gives a screwdriver for the panels; the cutters wait in the first pocket and trade places with it in the
@@ -665,8 +777,6 @@ function Editor.update()
             user.Inventory.TryPutItem(Item.__new(ItemPrefab.Prefabs["vt_wirecutters"], Vector2.Zero, nil), nil, {InvSlotType.Any})
         end
     end
-    local dragged = wireClass.DraggingWire
-    if dragged and live(dragged.Item) then follow(dragged) end
     if #pending == 0 then return end
     local work = pending
     pending = {}
