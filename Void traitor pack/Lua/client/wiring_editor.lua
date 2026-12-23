@@ -630,13 +630,20 @@ local function carried(user, id)
     end
 end
 
-Hook.Patch("VoidTraitor.WireEditorTools", "Barotrauma.CharacterInventory", "QuickUseItem", function(inventory, args)
+-- After a double click the game still lets go of the item over its pocket (Inventory.UpdateDragging). With the other tool
+-- in there by then it would trade them back, so they trade in the next update.
+local asked
+Hook.Patch("VoidTraitor.WireEditorTools", "Barotrauma.CharacterInventory", "QuickUseItem", function(_, args)
     local user, item = Character.Controlled, args["item"]
-    local id = item.Prefab.Identifier.Value
-    if not swaps[id] or not Game.SubEditorScreen.WiringMode or not user or item.ParentInventory ~= user.Inventory then return end
+    if not swaps[item.Prefab.Identifier.Value] or not Game.SubEditorScreen.WiringMode or not user or item.ParentInventory ~= user.Inventory then return end
     args.PreventExecution = true
+    asked = item
+end, Hook.HookMethodType.Before)
+
+local function trade(user, item)
+    local inventory = user.Inventory
     local right = inventory.FindLimbSlot(InvSlotType.RightHand)
-    if inventory.GetItemAt(right) == item then item = carried(user, swaps[id]) end
+    if inventory.GetItemAt(right) == item then item = carried(user, swaps[item.Prefab.Identifier.Value]) end
     if not item then return end
     -- A wire in hand leads, so cutters asked for next to it could not cut.
     local held = inventory.GetItemInLimbSlot(InvSlotType.LeftHand)
@@ -645,14 +652,18 @@ Hook.Patch("VoidTraitor.WireEditorTools", "Barotrauma.CharacterInventory", "Quic
         held.Remove()
     end
     inventory.TryPutItem(item, right, true, false, user)
-end, Hook.HookMethodType.Before)
+end
 
 -- What the editor itself takes away (a deleted wire, a wire dropped from the hand) leaves holders and sleeves as the
 -- round would, once the editor's own removal is over.
 function Editor.update()
-    local user = Character.Controlled
-    if user and user.Inventory and Game.SubEditorScreen.WiringMode and not carried(user, "vt_wirecutters") then
-        user.Inventory.TryPutItem(Item.__new(ItemPrefab.Prefabs["vt_wirecutters"], Vector2.Zero, nil), nil, {InvSlotType.Any})
+    local user, item = Character.Controlled, asked
+    asked = nil
+    if user and user.Inventory and Game.SubEditorScreen.WiringMode then
+        if live(item) and item.ParentInventory == user.Inventory then trade(user, item) end
+        if not carried(user, "vt_wirecutters") then
+            user.Inventory.TryPutItem(Item.__new(ItemPrefab.Prefabs["vt_wirecutters"], Vector2.Zero, nil), nil, {InvSlotType.Any})
+        end
     end
     local dragged = wireClass.DraggingWire
     if dragged and live(dragged.Item) then follow(dragged) end
