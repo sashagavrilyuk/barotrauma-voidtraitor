@@ -541,11 +541,12 @@ function settle(item, after)
     fuse(members[2], members[1], item, power, after)
 end
 
--- Cutters take a joint or sleeve out: each of its wires keeps its end where it was.
+-- Cutters take a joint or sleeve out: each of its wires keeps its end where it was. One a roll is being run from is
+-- taken until that run is over.
 local function removeJoint(user, tool, joint)
     if not reachable(user, joint.Submarine, joint.Position - joint.Submarine.HiddenSubPosition) then return BLOCKED end
     for _, x in ipairs(wiresOn(joint)) do
-        if busy[x] then return BUSY end
+        if busy[x] or x.Item.ParentInventory then return BUSY end
     end
     takeOut(joint)
     report(user, "removed a joint", joint)
@@ -1331,14 +1332,30 @@ Hook.Patch("Traitormod.WireLifted", "Barotrauma.Item", "Drop", function(item)
 end, Hook.HookMethodType.After)
 
 -- A device taken off the wall drops its wires, those still plugged in elsewhere too, and one that is removed drops those
--- that are not. They all stay on the wall.
+-- that are not. They all stay on the wall, and so does what a player has run from the device by then.
+local anchor
 local function letGo(item, panel)
     if not Game.RoundStarted or not panel then return end
-    local kept = {}
+    local kept, runs = {}, {}
     for w in panel.GetAllWires() do
-        if not w.Item.ParentInventory and not w.Hidden and w.Item.HasTag("electricalwire") and #nodes(w) > 1 then kept[#kept + 1] = w end
+        if w.Item.HasTag("electricalwire") and not w.Hidden then
+            local inventory = w.Item.ParentInventory
+            if not inventory then
+                if #nodes(w) > 1 then kept[#kept + 1] = w end
+            -- The wires inside a circuit box are in the inventory of the box.
+            elseif LuaUserData.IsTargetType(inventory.Owner, "Barotrauma.Character") then
+                runs[#runs + 1] = w
+            end
+        end
     end
-    if #kept == 0 then return end
+    if #kept + #runs == 0 then return end
+    for _, w in ipairs(runs) do
+        if busy[w] or not anchor(w, w.Item.ParentInventory.Owner, true) then
+            w.SetNodes({})
+            w.CreateNetworkEvent()
+        end
+        w.RemoveConnection(item)
+    end
     for _, w in ipairs(kept) do w.RemoveConnection(item) end
     if not item.Removed then notify(item) end
     for _, w in ipairs(kept) do
@@ -1383,8 +1400,9 @@ Hook.Patch("Traitormod.WireRelease", "Barotrauma.Items.Components.Wire", "ClearC
 end, Hook.HookMethodType.After)
 
 -- Putting the roll away mid-run leaves the wire on the wall, its end free at the last placed node, instead of reeling it
--- back in. A run too short for that comes off with the roll, as in the game.
-local function anchor(w, user)
+-- back in. A run too short for that comes off with the roll, as in the game. gone: the device it starts from is going, and
+-- the wire keeps both its ends free.
+function anchor(w, user, gone)
     local pin = pinOf(w)
     if not Game.RoundStarted or not pin or not loose(w) or lifted[w] or not user
         or user.Removed or not user.Inventory or not w.Item.HasTag("electricalwire") or w.Locked then return false end
@@ -1413,7 +1431,7 @@ local function anchor(w, user)
     -- The game is still moving the roll to where the player puts it.
     Timer.NextFrame(function()
         if not Game.RoundStarted or not live(w.Item) then busy[w] = nil return end
-        local pay = not user.Removed and pinOf(w) == pin and loose(w) and payment(user, w.Item, math.max(1, math.floor(used + 0.5)))
+        local pay = not user.Removed and pinOf(w) == (not gone and pin or nil) and loose(w) and payment(user, w.Item, math.max(1, math.floor(used + 0.5)))
         if not pay then
             busy[w] = nil
             w.ClearConnections(user)
@@ -1423,7 +1441,7 @@ local function anchor(w, user)
         end
         finish(w, pin, kept, pay)
         busy[w] = nil
-        notify(pin.Item)
+        if not gone then notify(pin.Item) end
         w.CreateNetworkEvent()
         -- The owner's client puts off what the server says of an inventory it has just changed itself.
         for client in Client.ClientList do

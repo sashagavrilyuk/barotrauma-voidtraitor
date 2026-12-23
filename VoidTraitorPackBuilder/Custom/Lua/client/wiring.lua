@@ -292,7 +292,11 @@ local function scan(user, wire)
                         nearby[#nearby+1] = {item=i, point=p, blocked=problem ~= nil,
                             label=problem or not pin and text.Start or splices[id] and text.FinishGrow or text.FinishJoint}
                     elseif cutting then
-                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, label=splices[id] and text.RemoveSleeve or text.RemoveJoint}
+                        -- One a roll is being run from is taken until that run is over.
+                        local led = false
+                        for x in onlyPin(i).Wires do led = led or x.Item.ParentInventory ~= nil end
+                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, blocked=led,
+                            label=led and text.Busy or splices[id] and text.RemoveSleeve or text.RemoveJoint}
                     end
                 end
             elseif i.HasTag("electricalwire") and not i.ParentInventory then
@@ -790,13 +794,15 @@ end, Hook.HookMethodType.Before)
 
 Hook.Patch("VoidTraitor.WireLifted", "Barotrauma.Item", "Drop", function() lifted = nil end, Hook.HookMethodType.After)
 
--- A device taken off the wall or removed leaves its wires there, on the server too (letGo in features/wiring.lua), which
--- tells how they hang.
+-- A device taken off the wall or removed leaves its wires there, a run led from it too, on the server as well (letGo in
+-- features/wiring.lua), which tells how they hang.
 local function letGo(item, panel)
     if editor or not panel then return end
     local kept = {}
     for w in panel.GetAllWires() do
-        if not w.Item.ParentInventory and not w.Hidden and w.Item.HasTag("electricalwire") and #nodesOf(w) > 1 then kept[#kept+1] = w end
+        local inventory = w.Item.ParentInventory
+        local run = inventory and LuaUserData.IsTargetType(inventory.Owner, "Barotrauma.Character")
+        if (run or not inventory and #nodesOf(w) > 1) and not w.Hidden and w.Item.HasTag("electricalwire") then kept[#kept+1] = w end
     end
     for _, w in ipairs(kept) do w.RemoveConnection(item) end
 end
@@ -811,7 +817,7 @@ Hook.Patch("VoidTraitor.WireRemoved", panelType, "RemoveComponentSpecific", func
 -- a wire taken out of the hand goes, as in the game.
 for _, method in ipairs({"Unequip", "Drop"}) do
     Hook.Patch("VoidTraitor.WireKeep" .. method, wireType, method, function(w, args)
-        if editor or not pinOf(w) or not w.Item.HasTag("electricalwire") or w == lifted or #nodesOf(w) < 2 then return end
+        if editor or not w.Item.HasTag("electricalwire") or w == lifted or #nodesOf(w) < 2 then return end
         w.IsActive = false
         away[w] = true
         -- Item.Drop has already let the roll fall at the player's feet.
