@@ -76,13 +76,13 @@ local function budget(user, roll)
     return total
 end
 
--- A roll spawned in a free pocket is never seen falling out of the player. Spawned straight into an inventory without
--- one, it would go to a hand and push the held tool back into its pocket, so then it is laid at the player's feet.
+-- A roll spawned in a free pocket, or on a stack with room, is never seen falling out of the player. Spawned straight into
+-- an inventory without one, it would go to a hand and push the held tool back into its pocket, so then it is laid at the
+-- player's feet.
 local function spawnRoll(user, prefab, length)
     local condition, inventory = prefab.Health * length / spool, user.Inventory
-    -- InvSlotType.Any is a plain number in Lua and would pick IsSlotEmpty(int), so each pocket is checked by its index.
     for i = 0, inventory.Capacity - 1 do
-        if inventory.SlotTypes[i + 1] == InvSlotType.Any and inventory.IsSlotEmpty(i) then
+        if inventory.SlotTypes[i + 1] == InvSlotType.Any and inventory.CanBePutInSlot(prefab, i, condition) then
             return Entity.Spawner.AddItemToSpawnQueue(prefab, inventory, condition, nil, nil, true, false, InvSlotType.Any)
         end
     end
@@ -117,19 +117,15 @@ local function restock(user, prefab, delta, except, keep)
     local holder = keep or fulls[1]
     if rest > 0 and rest < spool / 100 and holder then
         setStock(holder, amount(holder) + rest)
-        total = total - rest
+        total, rest = total - rest, 0
     end
-    table.sort(parts, function(a, b) return stock(a) > stock(b) end)
-    for _, item in ipairs(parts) do
-        local part = math.min(total, spool)
-        if part > 0 then setStock(item, part) else Entity.Spawner.AddItemToRemoveQueue(item) end
-        total = total - math.max(part, 0)
+    -- The partial roll keeps only the rest. Filled up in its own pocket it would lie beside the stack of full rolls, one
+    -- more with every run, so a full roll comes as a new one, which the game puts on the stack.
+    for i, item in ipairs(parts) do
+        if i == 1 and rest > 0 then setStock(item, rest) else Entity.Spawner.AddItemToRemoveQueue(item) end
     end
-    while total > 0 do
-        local part = math.min(total, spool)
-        spawnRoll(user, prefab, part)
-        total = total - part
-    end
+    if #parts == 0 and rest > 0 then spawnRoll(user, prefab, rest) end
+    for _ = 1, math.floor(total / spool) do spawnRoll(user, prefab, spool) end
 end
 
 local function give(user, prefab, length)
