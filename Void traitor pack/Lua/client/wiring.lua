@@ -188,6 +188,16 @@ local function mismatched(a, b)
     return a ~= nil and b ~= nil and a ~= b
 end
 
+-- Whether nothing may be plugged into a joint, and whether it may not be taken out either, as on the server.
+local function panelLocked(item)
+    local panel = item.GetComponentString("ConnectionPanel")
+    return panel.Locked or panel.TemporarilyLocked
+end
+local function holdsLocked(item)
+    for w in onlyPin(item).Wires do if w.Locked then return true end end
+    return panelLocked(item)
+end
+
 -- Wires are the same colour when they are the same wire and none was recoloured in the editor.
 local function sameColor(a, b)
     local c, d = a.SpriteColor, b.SpriteColor
@@ -292,16 +302,16 @@ local function scan(user, wire)
                             local far = x.OtherConnection(c)
                             twin = twin or (pin ~= nil and far ~= nil and reaches(pin, wire, far.Item))
                         end
-                        local problem = twin and text.Linked or mismatched(carried, c.IsPower) and text.Mismatch
+                        local problem = panelLocked(i) and text.Locked or twin and text.Linked or mismatched(carried, c.IsPower) and text.Mismatch
                             or wireCount(c) >= c.MaxWires and text.JointFull or nil
                         nearby[#nearby+1] = {item=i, point=p, blocked=problem ~= nil,
                             label=problem or not pin and text.Start or splices[id] and text.FinishGrow or text.FinishJoint}
                     elseif cutting then
                         -- One a roll is being run from is taken until that run is over.
-                        local led = false
-                        for x in onlyPin(i).Wires do led = led or x.Item.ParentInventory ~= nil end
-                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, blocked=led,
-                            label=led and text.Busy or splices[id] and text.RemoveSleeve or text.RemoveJoint}
+                        local problem = holdsLocked(i) and text.Locked or nil
+                        for x in onlyPin(i).Wires do problem = problem or x.Item.ParentInventory and text.Busy or nil end
+                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, blocked=problem ~= nil,
+                            label=problem or splices[id] and text.RemoveSleeve or text.RemoveJoint}
                     end
                 end
             elseif i.HasTag("electricalwire") and not i.ParentInventory then
@@ -643,6 +653,11 @@ local function work(hit, now)
 end
 
 local function update()
+    -- The Lua of the sub editor runs on in a test of the boat, where wires are only the game's.
+    if editor and not Game.IsSubEditor then
+        tool, target = nil, nil
+        return
+    end
     if editor then editor.update() end
     local user = Character.Controlled
     if not user or not user.Inventory then
@@ -963,6 +978,7 @@ Hook.Patch("VoidTraitor.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function(
         y = y - font.LineHeight - 10
     end
     if show then line(notice, yellow) end
+    if ready and not editor and not Game.ServerSettings.AllowRewiring then return line(text.Forbidden, red) end
     -- A run placed freely shows no hints, as the game shows none for an item being attached freely.
     if ready and freeRun(tool.GetComponentString("Wire")) then line = function() end end
     if ready and not cutting then
@@ -1106,6 +1122,11 @@ Hook.Add("roundEnd", "VoidTraitor.Wiring", function()
     Hook.Remove("think", "VoidTraitor.Wiring")
     Hook.Remove("think", "VoidTraitor.WirePull")
     away, nearby, tool, target, click, notice, spool, requested, placing, labels, working, drag, tooLong = {}, {}, nil, nil, nil, nil, nil, 0, 0, {}, nil, nil, nil
+    -- A test of the boat goes back to the sub editor, which has no start of its own.
+    if editor then Timer.NextFrame(start) end
 end)
+-- The game works out the length of a loaded wire and what to draw of it only once it is plugged in somewhere (Wire.Load,
+-- Connection.InitializeFromLoaded). One with both its ends free would be there unseen.
+Hook.Patch("VoidTraitor.WireLoaded", wireType, "Load", function(w) w.UpdateSections() end, Hook.HookMethodType.After)
 -- The editor has no round, and an empty hand there still points at things to delete.
 if Game.RoundStarted or editor then start() end

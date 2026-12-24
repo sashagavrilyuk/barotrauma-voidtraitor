@@ -8,6 +8,8 @@ local remove = math.floor(config.RemoveMeters * 100 + 0.5)
 local cutTime = math.floor(config.CutSeconds * 1000 + 0.5)
 local net = "VoidTraitor_Wiring"
 local componentEvent = LuaUserData.CreateStatic("Barotrauma.Item+ComponentStateEventData", true)
+local main = LuaUserData.CreateStatic("Barotrauma.GameMain")
+LuaUserData.RegisterType("Barotrauma.KarmaManager")
 local effectEvent = LuaUserData.CreateStatic("Barotrauma.Item+ApplyStatusEffectEventData", true)
 local busy, claims, lastRequest, placed = {}, {}, {}, {}
 local surplus = {}
@@ -282,8 +284,10 @@ local function sameColor(a, b)
     return a.Prefab == b.Prefab and c.R == d.R and c.G == d.G and c.B == d.B and c.A == d.A
 end
 
--- A piece split off a wire keeps the colour the wire was given in the editor.
-local function paint(piece, from)
+-- A piece split off a wire keeps the colour the wire was given in the editor, and if a player has run that wire it is no
+-- more one of the boat's own, which a server may lock at the start of a round (GameSession.StartRound).
+local function resemble(piece, from)
+    piece.GetComponentString("Wire").NoAutoLock = from.GetComponentString("Wire").NoAutoLock
     if sameColor(piece, from) then return end
     piece.SpriteColor = from.SpriteColor
     Networking.CreateEntityEvent(piece, Item.ChangePropertyEventData(piece.SerializableProperties[Identifier("SpriteColor")], piece))
@@ -362,6 +366,15 @@ local function wiresOn(item)
     end
     return list, pin
 end
+
+-- Whether nothing may be plugged into a joint: the game locks the panels of an outpost and those of some missions.
+local function panelLocked(item)
+    local panel = item.GetComponentString("ConnectionPanel")
+    return panel.Locked or panel.TemporarilyLocked
+end
+
+-- As when a wire is unplugged in a panel, a player who takes many apart in a minute loses karma.
+local function disconnected(user, w) main.Server.KarmaManager.OnWireDisconnected(user, w) end
 
 -- Whether a wire carries power or a signal (false): what it is plugged into tells, for a roll run from a free end what
 -- that wire is plugged into. A wire plugged into nothing is neither (nil).
@@ -543,10 +556,13 @@ end
 -- Cutters take a joint or sleeve out: each of its wires keeps its end where it was. One a roll is being run from is
 -- taken until that run is over.
 local function removeJoint(user, tool, joint)
-    if not reachable(user, joint.Submarine, joint.Position - joint.Submarine.HiddenSubPosition) then return BLOCKED end
-    for _, x in ipairs(wiresOn(joint)) do
+    if panelLocked(joint) or not reachable(user, joint.Submarine, joint.Position - joint.Submarine.HiddenSubPosition) then return BLOCKED end
+    local list = wiresOn(joint)
+    for _, x in ipairs(list) do
+        if x.Locked then return BLOCKED end
         if busy[x] or x.Item.ParentInventory then return BUSY end
     end
+    if #list > 0 then disconnected(user, list[1]) end
     takeOut(joint)
     report(user, "removed a joint", joint)
     snip(user, tool)
@@ -596,7 +612,7 @@ local function link(user, roll, w, target)
     local pin = pinOf(w)
     local c = contact(target, target.Prefab.Identifier.Value == "vt_powerjoint" or target.Prefab.Identifier.Value == "vt_powersplice")
     local list = wiresOn(target)
-    if busy[w] or #list >= c.MaxWires or (pin and pin.Item == target) or mismatched(kind(w), c.IsPower)
+    if busy[w] or panelLocked(target) or #list >= c.MaxWires or (pin and pin.Item == target) or mismatched(kind(w), c.IsPower)
         or not reachable(user, sub, point) then return BLOCKED end
     for _, x in ipairs(list) do
         local far = x.OtherConnection(c)
@@ -809,7 +825,7 @@ local function place(client, user, w, point, power)
                 return
             end
             local c, run = contact(joint, power), piece.GetComponentString("Wire")
-            paint(piece, w.Item)
+            resemble(piece, w.Item)
             w.RemoveConnection(pin.Item)
             put(run, 1, pin)
             put(run, 2, c)
@@ -980,7 +996,10 @@ local function cut(client, user, tool, w, here, there, whole)
         give(user, prefab, taken)
         return CUT, taken
     end
+    -- Whether something it was plugged into goes without it now.
+    local apart = a and b or before == 0 and a or behind == 0 and b
     if before == 0 or behind == 0 then
+        if apart then disconnected(user, w) end
         report(user, "cut", w.Item)
         snip(user, tool)
         if before == 0 then return CUT, shorten(user, w, 1, last, behind) end
@@ -998,7 +1017,7 @@ local function cut(client, user, tool, w, here, there, whole)
             return
         end
         local other = piece.GetComponentString("Wire")
-        paint(piece, w.Item)
+        resemble(piece, w.Item)
         -- A wire hanging from a panel stays the piece on that side, so the new one takes the side that is plugged in.
         local moved, slot = b, 2
         if a and not b then moved, slot = a, 1 end
@@ -1020,6 +1039,7 @@ local function cut(client, user, tool, w, here, there, whole)
         if moved then notify(moved.Item) end
         w.CreateNetworkEvent()
         other.CreateNetworkEvent()
+        if apart then disconnected(user, w) end
         report(user, "cut", w.Item)
         snip(user, tool)
         reply(client, CUT, taken)
@@ -1069,7 +1089,7 @@ local function tap(client, user, tool, cutters, w, pos, power)
                 return
             end
             local c, rest = contact(joint, power), piece.GetComponentString("Wire")
-            paint(piece, w.Item)
+            resemble(piece, w.Item)
             if b then w.RemoveConnection(b.Item) else unhook(w, points[#points]) end
             put(rest, 1, c)
             if b then put(rest, 2, b) end
@@ -1471,6 +1491,10 @@ Hook.Patch("Traitormod.WireStack", "Barotrauma.Item", "CreateDroppedStack", func
     args.PreventExecution = true
     if #rest > 1 then rest[1].CreateDroppedStack(rest, args["allowClientExecute"]) end
 end, Hook.HookMethodType.Before)
+
+-- The game works out the length of a loaded wire and what to draw of it only once it is plugged in somewhere (Wire.Load,
+-- Connection.InitializeFromLoaded). One with both its ends free would be there unseen, without a length.
+Hook.Patch("Traitormod.WireLoaded", "Barotrauma.Items.Components.Wire", "Load", function(w) w.UpdateSections() end, Hook.HookMethodType.After)
 
 -- A boat is loaded with the body of a wire plugged into nothing on, with the ends of a wire either way round, and may
 -- have been saved in the middle of a run.

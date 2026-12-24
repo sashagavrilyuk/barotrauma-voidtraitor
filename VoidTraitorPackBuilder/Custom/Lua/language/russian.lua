@@ -55,6 +55,7 @@ language.Wiring = {
     Joint = "Муфта поставлена",
     RemoveJoint = "ЛКМ  ·  Убрать муфту",
     RemoveSleeve = "ЛКМ  ·  Убрать гильзу",
+    Forbidden = "Сервер запретил работу с проводкой",
     JointFull = "Муфта заполнена",
     Linked = "Уже соединено",
     UndoJoint = "ПКМ — отменить муфту",
