@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <entityname.vt_wirecutters>Wire Cutters</entityname.vt_wirecutters>
+  <entitydescription.vt_wirecutters>Click a highlighted wire to cut a piece out, or hold the button and move along it. A wire taken off a wall comes back as a roll of its length; partial rolls add up to full ones. To join two ends again, take a wire and click them.</entitydescription.vt_wirecutters>
+  <entityname.vt_powerjoint>Power Joint</entityname.vt_powerjoint>
+  <entityname.vt_signaljoint>Signal Joint</entityname.vt_signaljoint>
+  <entityname.vt_wireend>Wire End</entityname.vt_wireend>
+  <entityname.vt_powersplice>Wire Sleeve</entityname.vt_powersplice>
+  <entityname.vt_signalsplice>Wire Sleeve</entityname.vt_signalsplice>
+  <!-- Names in square brackets stand for values and stay as they are. -->
+  <WireAnything.Stock>Roll [own] m  ·  [count] more  ·  [total] m in all</WireAnything.Stock>
+  <WireAnything.Route>Run [length] m  ·  [rest] m left</WireAnything.Route>
+  <WireAnything.Cut>LMB  ·  Cut out [length] m</WireAnything.Cut>
+  <WireAnything.Shorten>LMB  ·  Shorten by [length] m</WireAnything.Shorten>
+  <WireAnything.TakeOff>LMB  ·  Take the wire off, [length] m</WireAnything.TakeOff>
+  <WireAnything.TakeAll>LMB  ·  Take off whole, [length] m</WireAnything.TakeAll>
+  <WireAnything.DragHint>Hold LMB and move along the wire to cut out up to [length] m</WireAnything.DragHint>
+  <WireAnything.EditorDragHint>Hold LMB and move along the wire</WireAnything.EditorDragHint>
+  <WireAnything.TooFar>Too far away</WireAnything.TooFar>
+  <WireAnything.Wall>A wall is in the way</WireAnything.Wall>
+  <WireAnything.Held>The wire is connected to a device: disconnect it in the panel</WireAnything.Held>
+  <WireAnything.HeldJoint>The wire is connected to a joint: cut it off there first</WireAnything.HeldJoint>
+  <WireAnything.Loose>Disconnected wire</WireAnything.Loose>
+  <WireAnything.Start>LMB  ·  Run a wire from here</WireAnything.Start>
+  <WireAnything.FinishSame>LMB  ·  Connect here: one wire</WireAnything.FinishSame>
+  <WireAnything.FinishSleeve>LMB  ·  Connect here: a sleeve</WireAnything.FinishSleeve>
+  <WireAnything.FinishGrow>LMB  ·  Connect: the sleeve becomes a joint</WireAnything.FinishGrow>
+  <WireAnything.FinishJoint>LMB  ·  Connect to the joint</WireAnything.FinishJoint>
+  <WireAnything.ViaJoint>LMB  ·  Connect through a joint</WireAnything.ViaJoint>
+  <WireAnything.ViaJointAll>LMB  ·  Connect to all [count] wires through a joint</WireAnything.ViaJointAll>
+  <WireAnything.MakeJointAll>LMB  ·  Make a joint of [count] wires</WireAnything.MakeJointAll>
+  <WireAnything.JoinAll>LMB  ·  Make a joint of [count] wires</WireAnything.JoinAll>
+  <WireAnything.Tap>LMB  ·  Cut a joint in</WireAnything.Tap>
+  <WireAnything.TapFinish>LMB  ·  Cut a joint in and connect</WireAnything.TapFinish>
+  <WireAnything.NeedCutters>Cutting a joint in takes wire cutters in the other hand</WireAnything.NeedCutters>
+  <WireAnything.Mismatch>Another kind of wire</WireAnything.Mismatch>
+  <WireAnything.Busy>The wire is in use</WireAnything.Busy>
+  <WireAnything.Anchor>Put the roll away to leave the end at the last point</WireAnything.Anchor>
+  <WireAnything.Cycle>[key]: another choice ([index]/[count])</WireAnything.Cycle>
+  <WireAnything.Power>Power</WireAnything.Power>
+  <WireAnything.Signal>Signal</WireAnything.Signal>
+  <WireAnything.Short>Not enough wire</WireAnything.Short>
+  <WireAnything.Blocked>Cannot connect here</WireAnything.Blocked>
+  <WireAnything.Limit>Too many joints on this signal line</WireAnything.Limit>
+  <WireAnything.CutHint>Point the cutters at a wire</WireAnything.CutHint>
+  <WireAnything.Done>Connected</WireAnything.Done>
+  <WireAnything.Received>[length] m of wire taken</WireAnything.Received>
+  <WireAnything.Locked>The wire is locked</WireAnything.Locked>
+  <WireAnything.TooLong>The wire is longer than [length] m: cut it with wire cutters</WireAnything.TooLong>
+  <WireAnything.MakeJoint>LMB  ·  Make a joint and run on from it</WireAnything.MakeJoint>
+  <WireAnything.PlaceJoint>LMB  ·  Place a joint here</WireAnything.PlaceJoint>
+  <WireAnything.PlaceEnd>LMB  ·  Leave the end here</WireAnything.PlaceEnd>
+  <WireAnything.JointHint>[key]: place a joint here (1/[count])</WireAnything.JointHint>
+  <WireAnything.EditorJointHint>[key]: a joint or the end here (1/[count])</WireAnything.EditorJointHint>
+  <WireAnything.DeleteJoint>Delete  ·  Remove the joint</WireAnything.DeleteJoint>
+  <WireAnything.DeleteSleeve>Delete  ·  Remove the sleeve</WireAnything.DeleteSleeve>
+  <WireAnything.DeleteWire>Delete  ·  Delete the wire</WireAnything.DeleteWire>
+  <WireAnything.MoveJoint>LMB  ·  Move the joint</WireAnything.MoveJoint>
+  <WireAnything.MoveSleeve>LMB  ·  Move the sleeve</WireAnything.MoveSleeve>
+  <WireAnything.Joint>Joint placed</WireAnything.Joint>
+  <WireAnything.RemoveJoint>LMB  ·  Remove the joint</WireAnything.RemoveJoint>
+  <WireAnything.RemoveSleeve>LMB  ·  Remove the sleeve</WireAnything.RemoveSleeve>
+  <WireAnything.JointFull>The joint is full</WireAnything.JointFull>
+  <WireAnything.Linked>Already connected</WireAnything.Linked>
+  <WireAnything.UndoJoint>RMB: take the joint back</WireAnything.UndoJoint>
+  <WireAnything.JointRemoved>Joint removed</WireAnything.JointRemoved>
+  <WireAnything.SleeveRemoved>Sleeve removed</WireAnything.SleeveRemoved>
+  <WireAnything.More>and [count] more</WireAnything.More>
+  <WireAnything.Nowhere>(not connected)</WireAnything.Nowhere>
+  <!-- Settings of the mod -->
+  <Wire_x0020_Anything.VariantKey.DisplayName>Another choice (multiplayer, sub editor)</Wire_x0020_Anything.VariantKey.DisplayName>
+  <Wire_x0020_Anything.VariantKey.DisplayCategory>Wire Anything</Wire_x0020_Anything.VariantKey.DisplayCategory>
+  <Wire_x0020_Anything.VariantKey.Tooltip>Where a place allows more than one thing, this key goes through the choices: run a wire, make a joint, take a wire off whole. It also offers a joint in the middle of a run.</Wire_x0020_Anything.VariantKey.Tooltip>
+  <Wire_x0020_Anything.VariantKeySingleplayer.DisplayName>Another choice (singleplayer)</Wire_x0020_Anything.VariantKeySingleplayer.DisplayName>
+  <Wire_x0020_Anything.VariantKeySingleplayer.DisplayCategory>Wire Anything</Wire_x0020_Anything.VariantKeySingleplayer.DisplayCategory>
+  <Wire_x0020_Anything.VariantKeySingleplayer.Tooltip>The same in singleplayer, where the game uses Z to switch between your characters.</Wire_x0020_Anything.VariantKeySingleplayer.Tooltip>
+  <Wire_x0020_Anything.RollLength.DisplayName>Wire in a roll, m</Wire_x0020_Anything.RollLength.DisplayName>
+  <Wire_x0020_Anything.RollLength.DisplayCategory>Wire Anything</Wire_x0020_Anything.RollLength.DisplayCategory>
+  <Wire_x0020_Anything.RollLength.Tooltip>How much wire one roll holds. In the game one roll makes a wire of any length up to 50 m. In multiplayer the server decides: its host sets this in the main menu before starting it, a dedicated server with the console command cfg_setvalue.</Wire_x0020_Anything.RollLength.Tooltip>
+  <Wire_x0020_Anything.ShortestCut.DisplayName>Shortest cut, cm</Wire_x0020_Anything.ShortestCut.DisplayName>
+  <Wire_x0020_Anything.ShortestCut.DisplayCategory>Wire Anything</Wire_x0020_Anything.ShortestCut.DisplayCategory>
+  <Wire_x0020_Anything.ShortestCut.Tooltip>What one click of the wire cutters takes out of a wire. In multiplayer the server decides.</Wire_x0020_Anything.ShortestCut.Tooltip>
+  <Wire_x0020_Anything.LongestCut.DisplayName>Longest cut, cm</Wire_x0020_Anything.LongestCut.DisplayName>
+  <Wire_x0020_Anything.LongestCut.DisplayCategory>Wire Anything</Wire_x0020_Anything.LongestCut.DisplayCategory>
+  <Wire_x0020_Anything.LongestCut.Tooltip>How much the wire cutters take out at once when moved along a wire. In multiplayer the server decides.</Wire_x0020_Anything.LongestCut.Tooltip>
+  <Wire_x0020_Anything.WholeLength.DisplayName>Take off whole up to, m</Wire_x0020_Anything.WholeLength.DisplayName>
+  <Wire_x0020_Anything.WholeLength.DisplayCategory>Wire Anything</Wire_x0020_Anything.WholeLength.DisplayCategory>
+  <Wire_x0020_Anything.WholeLength.Tooltip>The longest wire the cutters take off in one go, once it is connected to nothing. In multiplayer the server decides.</Wire_x0020_Anything.WholeLength.Tooltip>
+  <Wire_x0020_Anything.CutTime.DisplayName>Time of a cut, ms</Wire_x0020_Anything.CutTime.DisplayName>
+  <Wire_x0020_Anything.CutTime.DisplayCategory>Wire Anything</Wire_x0020_Anything.CutTime.DisplayCategory>
+  <Wire_x0020_Anything.CutTime.Tooltip>How long the wire cutters work. In multiplayer the server decides.</Wire_x0020_Anything.CutTime.Tooltip>
+</infotexts>

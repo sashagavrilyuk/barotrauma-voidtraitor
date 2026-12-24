@@ -1,0 +1,7 @@
+WIRE ANYTHING — WIRE CUTTER SOUND (Space Station 14, commit 966c1629f275b1fa20052ffaf5ca30b6c9e3eb46)
+Source: https://github.com/space-wizards/space-station-14/tree/966c1629f275b1fa20052ffaf5ca30b6c9e3eb46/Resources/Audio
+
+wirecutter.ogg — the snip of the wire cutters when a cut is done (Resources/Audio/Items), unchanged.
+Resources/Audio/Items/attributions.yml lists no author for it; the repository README licenses its assets under
+CC BY-SA 3.0 unless stated otherwise.
+License: Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0) https://creativecommons.org/licenses/by-sa/3.0/

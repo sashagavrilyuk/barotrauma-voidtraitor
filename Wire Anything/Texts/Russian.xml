@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="Russian" nowhitespace="false" translatedname="Русский">
+  <entityname.vt_wirecutters>Кусачки</entityname.vt_wirecutters>
+  <entitydescription.vt_wirecutters>ЛКМ по подсвеченному проводу вырезает кусок, с зажатой кнопкой — вдоль провода. Снятый со стены провод становится мотком своей длины, неполные мотки складываются в полные. Чтобы срастить концы, возьмите провод и нажмите на место разрыва.</entitydescription.vt_wirecutters>
+  <entityname.vt_powerjoint>Силовая муфта</entityname.vt_powerjoint>
+  <entityname.vt_signaljoint>Сигнальная муфта</entityname.vt_signaljoint>
+  <entityname.vt_wireend>Конец провода</entityname.vt_wireend>
+  <entityname.vt_powersplice>Стык проводов</entityname.vt_powersplice>
+  <entityname.vt_signalsplice>Стык проводов</entityname.vt_signalsplice>
+  <!-- Names in square brackets stand for values and stay as they are. -->
+  <WireAnything.Stock>Моток [own] м  ·  запас [count] шт.  ·  всего [total] м</WireAnything.Stock>
+  <WireAnything.Route>Трасса [length] м  ·  останется [rest] м</WireAnything.Route>
+  <WireAnything.Cut>ЛКМ  ·  Вырезать [length] м</WireAnything.Cut>
+  <WireAnything.Shorten>ЛКМ  ·  Укоротить на [length] м</WireAnything.Shorten>
+  <WireAnything.TakeOff>ЛКМ  ·  Снять провод [length] м</WireAnything.TakeOff>
+  <WireAnything.TakeAll>ЛКМ  ·  Снять целиком [length] м</WireAnything.TakeAll>
+  <WireAnything.DragHint>Зажмите ЛКМ и ведите вдоль провода — вырез до [length] м</WireAnything.DragHint>
+  <WireAnything.EditorDragHint>Зажмите ЛКМ и ведите вдоль провода</WireAnything.EditorDragHint>
+  <WireAnything.TooFar>Слишком далеко</WireAnything.TooFar>
+  <WireAnything.Wall>Мешает стена</WireAnything.Wall>
+  <WireAnything.Held>Провод подключён к устройству — отключите его в щитке</WireAnything.Held>
+  <WireAnything.HeldJoint>Провод подключён к муфте — сначала отрежьте его у муфты</WireAnything.HeldJoint>
+  <WireAnything.Loose>Отсоединённый провод</WireAnything.Loose>
+  <WireAnything.Start>ЛКМ  ·  Вести провод отсюда</WireAnything.Start>
+  <WireAnything.FinishSame>ЛКМ  ·  Подключить сюда — один провод</WireAnything.FinishSame>
+  <WireAnything.FinishSleeve>ЛКМ  ·  Подключить сюда — гильза</WireAnything.FinishSleeve>
+  <WireAnything.FinishGrow>ЛКМ  ·  Подключить — гильза станет муфтой</WireAnything.FinishGrow>
+  <WireAnything.FinishJoint>ЛКМ  ·  Подключить к муфте</WireAnything.FinishJoint>
+  <WireAnything.ViaJoint>ЛКМ  ·  Подключить через муфту</WireAnything.ViaJoint>
+  <WireAnything.ViaJointAll>ЛКМ  ·  Подключить через муфту ко всем [count] проводам</WireAnything.ViaJointAll>
+  <WireAnything.MakeJointAll>ЛКМ  ·  Сделать муфту на [count] провода</WireAnything.MakeJointAll>
+  <WireAnything.JoinAll>ЛКМ  ·  Сделать муфту на [count] проводов</WireAnything.JoinAll>
+  <WireAnything.Tap>ЛКМ  ·  Врезать муфту</WireAnything.Tap>
+  <WireAnything.TapFinish>ЛКМ  ·  Врезать муфту и подключить</WireAnything.TapFinish>
+  <WireAnything.NeedCutters>Для врезки нужны кусачки во второй руке</WireAnything.NeedCutters>
+  <WireAnything.Mismatch>Другой тип провода</WireAnything.Mismatch>
+  <WireAnything.Busy>Провод занят</WireAnything.Busy>
+  <WireAnything.Anchor>Уберите моток из рук — конец останется на последней точке</WireAnything.Anchor>
+  <WireAnything.Cycle>[key] — другой вариант ([index]/[count])</WireAnything.Cycle>
+  <WireAnything.Power>Питание</WireAnything.Power>
+  <WireAnything.Signal>Сигнал</WireAnything.Signal>
+  <WireAnything.Short>Не хватает провода</WireAnything.Short>
+  <WireAnything.Blocked>Соединение недоступно</WireAnything.Blocked>
+  <WireAnything.Limit>На этой сигнальной линии слишком много муфт</WireAnything.Limit>
+  <WireAnything.CutHint>Наведите кусачки на провод</WireAnything.CutHint>
+  <WireAnything.Done>Подключено</WireAnything.Done>
+  <WireAnything.Received>Получено [length] м провода</WireAnything.Received>
+  <WireAnything.Locked>Провод заблокирован</WireAnything.Locked>
+  <WireAnything.TooLong>Провод длиннее [length] м — перережьте его кусачками</WireAnything.TooLong>
+  <WireAnything.MakeJoint>ЛКМ  ·  Сделать муфту и вести от неё</WireAnything.MakeJoint>
+  <WireAnything.PlaceJoint>ЛКМ  ·  Поставить муфту здесь</WireAnything.PlaceJoint>
+  <WireAnything.PlaceEnd>ЛКМ  ·  Оставить конец здесь</WireAnything.PlaceEnd>
+  <WireAnything.JointHint>[key] — поставить муфту здесь (1/[count])</WireAnything.JointHint>
+  <WireAnything.EditorJointHint>[key] — муфта или конец здесь (1/[count])</WireAnything.EditorJointHint>
+  <WireAnything.DeleteJoint>Delete  ·  Убрать муфту</WireAnything.DeleteJoint>
+  <WireAnything.DeleteSleeve>Delete  ·  Убрать гильзу</WireAnything.DeleteSleeve>
+  <WireAnything.DeleteWire>Delete  ·  Удалить провод</WireAnything.DeleteWire>
+  <WireAnything.MoveJoint>ЛКМ  ·  Двигать муфту</WireAnything.MoveJoint>
+  <WireAnything.MoveSleeve>ЛКМ  ·  Двигать гильзу</WireAnything.MoveSleeve>
+  <WireAnything.Joint>Муфта поставлена</WireAnything.Joint>
+  <WireAnything.RemoveJoint>ЛКМ  ·  Убрать муфту</WireAnything.RemoveJoint>
+  <WireAnything.RemoveSleeve>ЛКМ  ·  Убрать гильзу</WireAnything.RemoveSleeve>
+  <WireAnything.JointFull>Муфта заполнена</WireAnything.JointFull>
+  <WireAnything.Linked>Уже соединено</WireAnything.Linked>
+  <WireAnything.UndoJoint>ПКМ — отменить муфту</WireAnything.UndoJoint>
+  <WireAnything.JointRemoved>Муфта убрана</WireAnything.JointRemoved>
+  <WireAnything.SleeveRemoved>Гильза убрана</WireAnything.SleeveRemoved>
+  <WireAnything.More>и ещё [count]</WireAnything.More>
+  <WireAnything.Nowhere>(не подключён)</WireAnything.Nowhere>
+  <!-- Settings of the mod -->
+  <Wire_x0020_Anything.VariantKey.DisplayName>Другой вариант (сеть, редактор)</Wire_x0020_Anything.VariantKey.DisplayName>
+  <Wire_x0020_Anything.VariantKey.DisplayCategory>Wire Anything</Wire_x0020_Anything.VariantKey.DisplayCategory>
+  <Wire_x0020_Anything.VariantKey.Tooltip>Если в одном месте можно сделать разное, клавиша перебирает варианты: вести провод, сделать муфту, снять провод целиком. Она же ставит муфту посреди прокладки.</Wire_x0020_Anything.VariantKey.Tooltip>
+  <Wire_x0020_Anything.VariantKeySingleplayer.DisplayName>Другой вариант (одиночная игра)</Wire_x0020_Anything.VariantKeySingleplayer.DisplayName>
+  <Wire_x0020_Anything.VariantKeySingleplayer.DisplayCategory>Wire Anything</Wire_x0020_Anything.VariantKeySingleplayer.DisplayCategory>
+  <Wire_x0020_Anything.VariantKeySingleplayer.Tooltip>То же в одиночной игре, где Z занята сменой персонажа.</Wire_x0020_Anything.VariantKeySingleplayer.Tooltip>
+  <Wire_x0020_Anything.RollLength.DisplayName>Провода в мотке, м</Wire_x0020_Anything.RollLength.DisplayName>
+  <Wire_x0020_Anything.RollLength.DisplayCategory>Wire Anything</Wire_x0020_Anything.RollLength.DisplayCategory>
+  <Wire_x0020_Anything.RollLength.Tooltip>Сколько провода в одном мотке. В самой игре из мотка выходит провод любой длины до 50 м. В сетевой игре решает сервер: хост меняет это в главном меню до запуска, выделенный сервер — консольной командой cfg_setvalue.</Wire_x0020_Anything.RollLength.Tooltip>
+  <Wire_x0020_Anything.ShortestCut.DisplayName>Наименьший вырез, см</Wire_x0020_Anything.ShortestCut.DisplayName>
+  <Wire_x0020_Anything.ShortestCut.DisplayCategory>Wire Anything</Wire_x0020_Anything.ShortestCut.DisplayCategory>
+  <Wire_x0020_Anything.ShortestCut.Tooltip>Сколько вырезают кусачки одним щелчком. В сетевой игре решает сервер.</Wire_x0020_Anything.ShortestCut.Tooltip>
+  <Wire_x0020_Anything.LongestCut.DisplayName>Наибольший вырез, см</Wire_x0020_Anything.LongestCut.DisplayName>
+  <Wire_x0020_Anything.LongestCut.DisplayCategory>Wire Anything</Wire_x0020_Anything.LongestCut.DisplayCategory>
+  <Wire_x0020_Anything.LongestCut.Tooltip>Сколько кусачки вырезают за раз, если вести вдоль провода. В сетевой игре решает сервер.</Wire_x0020_Anything.LongestCut.Tooltip>
+  <Wire_x0020_Anything.WholeLength.DisplayName>Снимать целиком до, м</Wire_x0020_Anything.WholeLength.DisplayName>
+  <Wire_x0020_Anything.WholeLength.DisplayCategory>Wire Anything</Wire_x0020_Anything.WholeLength.DisplayCategory>
+  <Wire_x0020_Anything.WholeLength.Tooltip>Самый длинный провод, который кусачки снимают за один раз, если он ни к чему не подключён. В сетевой игре решает сервер.</Wire_x0020_Anything.WholeLength.Tooltip>
+  <Wire_x0020_Anything.CutTime.DisplayName>Время реза, мс</Wire_x0020_Anything.CutTime.DisplayName>
+  <Wire_x0020_Anything.CutTime.DisplayCategory>Wire Anything</Wire_x0020_Anything.CutTime.DisplayCategory>
+  <Wire_x0020_Anything.CutTime.Tooltip>Сколько времени работают кусачки. В сетевой игре решает сервер.</Wire_x0020_Anything.CutTime.Tooltip>
+</infotexts>

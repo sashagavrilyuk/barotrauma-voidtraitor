@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <!-- Whole numbers only: LuaCs reads a fraction by the rules of the language Windows runs in. -->
+  <Settings>
+    <Setting Name="RollLength" Type="rangeInt" Value="50" Min="1" Max="50" Steps="50" NetSync="ServerAuthority" />
+    <Setting Name="ShortestCut" Type="rangeInt" Value="20" Min="10" Max="100" Steps="19" NetSync="ServerAuthority" />
+    <Setting Name="LongestCut" Type="rangeInt" Value="100" Min="20" Max="1000" Steps="99" NetSync="ServerAuthority" />
+    <Setting Name="WholeLength" Type="rangeInt" Value="2" Min="0" Max="50" Steps="51" NetSync="ServerAuthority" />
+    <Setting Name="CutTime" Type="rangeInt" Value="500" Min="0" Max="5000" Steps="51" NetSync="ServerAuthority" />
+  </Settings>
+</Configuration>
