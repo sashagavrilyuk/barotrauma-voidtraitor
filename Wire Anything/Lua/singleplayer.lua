@@ -1,6 +1,6 @@
 -- Singleplayer, a test of the sub editor included: there is no server, so the client carries the rules of a round out
 -- itself, for whichever character is played.
-local Wires, limits, loadRules = ...
+local Wires, loadRules = ...
 
 -- What the rules take for the client who asks.
 local PLAYER = "singleplayer"

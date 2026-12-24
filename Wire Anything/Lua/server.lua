@@ -1,6 +1,6 @@
 -- The server takes what the clients ask for, tells them what became of it, and watches what the game itself lets a player
 -- do with a wire in a panel.
-local Wires, limits, loadRules = ...
+local Wires, loadRules = ...
 
 local componentEvent = LuaUserData.CreateStatic("Barotrauma.Item+ComponentStateEventData", true)
 local main = LuaUserData.CreateStatic("Barotrauma.GameMain")

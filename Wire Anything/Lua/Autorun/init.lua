@@ -40,13 +40,13 @@ function limits.most() return math.max(longest(), limits.gap()) end
 
 local function loadRules(net) return assert(loadfile(path .. "/Lua/rules.lua"))(Wires, limits, net) end
 if SERVER then
-    assert(loadfile(path .. "/Lua/server.lua"))(Wires, limits, loadRules)
+    assert(loadfile(path .. "/Lua/server.lua"))(Wires, loadRules)
     return
 end
 
 local variantKey, variantKeyAlone = setting(SettingControl, "VariantKey"), setting(SettingControl, "VariantKeySingleplayer")
 local editor = Game.IsSubEditor and assert(loadfile(path .. "/Lua/editor.lua"))(Wires)
-local alone = not Game.IsMultiplayer and assert(loadfile(path .. "/Lua/singleplayer.lua"))(Wires, limits, loadRules)
+local alone = not Game.IsMultiplayer and assert(loadfile(path .. "/Lua/singleplayer.lua"))(Wires, loadRules)
 local editorLimits = {gap = function() return editor.gap end, most = function() return math.huge end, remove = function() return math.huge end}
 -- Where the wires are worked on. The Lua loaded for the sub editor runs on in a test of the boat and in the editor after
 -- it, so client.lua asks again at every start.
