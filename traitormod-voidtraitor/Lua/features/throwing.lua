@@ -41,10 +41,12 @@ local CEILING_MARGIN = 0.1
 -- under a ceiling the arc gets flatter by this angle at a time; throws less than MIN_ACROSS (m) across stay as they are
 local ANGLE_STEP = math.rad(2)
 local MIN_ACROSS = 0.1
+-- how deep (m) in a wall the physics itself leaves an item that lies on it
+local MAX_WALL_DEPTH = 0.01
 -- a point a client may name as its aim, in world units: anything beyond is not a place in the level
 local MAX_COORDINATE = 10000000
 -- slack for the hand position the client measured a moment ago, in world units
-local REACH_TOLERANCE = 60
+local REACH_TOLERANCE = 100
 -- clients farther away than this cannot see the character and get no arm animation
 local VIEW_DISTANCE = 3000
 -- after the click a grenade still finishes the game's swing before it leaves the hand
@@ -60,7 +62,8 @@ local HANDS = {
 -- client -> { Action, Character, Items, Start } between the key press and the click
 local pending = {}
 local lastStart = {}
--- thrown item -> the collisions it had before, given back once it hits something; false once it flies as any item
+-- thrown item -> { CollidesWith, DontCleanUp } as they were before the throw, given back once it hits something; without
+-- them after that, and for a grenade the game threw itself. keepOutOfWalls keeps the item's last place here too
 local flying = {}
 local watchingFlight = false
 -- client -> { Character, Item, Throwable, Start, Charge, Thrown, Target, Hand } while it aims a grenade
@@ -194,34 +197,69 @@ local function touchesSomething(item)
     return false
 end
 
-local function endFlight(item, collidesWith)
-    item.body.CollidesWith = collidesWith
+-- A fast item gets into a wall by up to a step of its flight before the physics pushes it out. Rooms often end right at
+-- the floor, so its centre may be below the room by then, and the game takes such an item for overboard and moves it out
+-- to sea (Item.FindHull, Item.UpdateTransform). Called every frame, after the physics step and before the items update,
+-- this puts the centre back to where an item that only touches the wall has it; the bounce stays with the physics.
+--   flight    remembers where the item was a frame ago: Last, Submarine
+local function keepOutOfWalls(item, flight)
+    local body = item.body
+    local position = body.SimPosition
+    if flight.Last ~= nil and flight.Submarine == item.Submarine then
+        local half = body.Radius > 0 and body.Radius or math.min(body.Width, body.Height) / 2
+        local move = position - flight.Last
+        local length = move.Length()
+        if length > half / 2 and Submarine.PickBody(flight.Last, position + move * (half / length), nil,
+            flightCollisions) ~= nil then
+            local normal, offset = Submarine.LastPickedNormal, position - Submarine.LastPickedPosition
+            local depth = half - (offset.X * normal.X + offset.Y * normal.Y)
+            if depth > MAX_WALL_DEPTH then
+                position = position + normal * depth
+                body.SetTransform(position, body.Rotation)
+            end
+        end
+    end
+    flight.Last, flight.Submarine = position, item.Submarine
+end
+
+local function endFlight(item, flight)
+    if flight.CollidesWith == nil then return end
+    item.body.CollidesWith = flight.CollidesWith
     item.body.FarseerBody.IsBullet = false
+    item.DontCleanUp = flight.DontCleanUp
+    flight.CollidesWith = nil
 end
 
 -- Every frame while something flies, so that an item that has hit a wall stops on the very next platform below. An
 -- item that leaves the station's rooms has no platform left to pass and could sink in the open sea for a long while,
--- so it is no longer watched there (about 3 microseconds per item and frame, measured on the sandbox server).
+-- so it is no longer watched there.
 local function watchFlight()
-    for item, collidesWith in pairs(flying) do
+    for item, flight in pairs(flying) do
         if item.Removed or item.body == nil then
             flying[item] = nil
         elseif item.CurrentHull == nil and item.ParentInventory == nil then
-            if collidesWith then endFlight(item, collidesWith) end
+            endFlight(item, flight)
             flying[item] = nil
         elseif item.ParentInventory ~= nil
             or (item.body.LinearVelocity.LengthSquared() < 0.01 and touchesSomething(item)) then
-            if collidesWith then endFlight(item, collidesWith) end
-            -- SS14's artifacts react to landing after a throw (gamemodes/station/xenoarch.lua)
-            if item.ParentInventory == nil then Hook.Call("VoidTraitor.ThrownItemLanded", item) end
+            endFlight(item, flight)
+            if item.ParentInventory == nil then
+                -- the game sends the place of a lying item only every half a minute (Item.UpdateNetPosition), and until
+                -- then a player whose own bounce went another way would see it elsewhere
+                item.PositionUpdateInterval = 0
+                -- SS14's artifacts react to landing after a throw (gamemodes/station/xenoarch.lua)
+                Hook.Call("VoidTraitor.ThrownItemLanded", item)
+            end
             flying[item] = nil
-        elseif collidesWith and touchesSomething(item) then
-            -- past the first wall it falls as anything does, onto the next platform
-            endFlight(item, collidesWith)
-            flying[item] = false
-        elseif collidesWith and item.InWater then
-            -- water holds a bullet body back ten times less (Item.ApplyWaterForces); in water it moves as any item
-            item.body.FarseerBody.IsBullet = false
+        else
+            keepOutOfWalls(item, flight)
+            if flight.CollidesWith ~= nil and touchesSomething(item) then
+                -- past the first wall it falls as anything does, onto the next platform
+                endFlight(item, flight)
+            elseif flight.CollidesWith ~= nil and item.InWater then
+                -- water holds a bullet body back ten times less (Item.ApplyWaterForces); in water it moves as any item
+                item.body.FarseerBody.IsBullet = false
+            end
         end
     end
     if next(flying) == nil then
@@ -230,9 +268,9 @@ local function watchFlight()
     end
 end
 
--- collidesWith: what the item collided with before the throw, false for a grenade the game threw itself
-local function watchLanding(item, collidesWith)
-    flying[item] = collidesWith
+-- flight: what endFlight gives back, empty for a grenade the game threw itself
+local function watchLanding(item, flight)
+    flying[item] = flight
     if not watchingFlight then
         watchingFlight = true
         Hook.Add("think", "Traitormod.Throwing.Flight", watchFlight)
@@ -244,8 +282,9 @@ end
 local function handPosition(character, item, point)
     local anim = character.AnimController
     local torso = anim.GetLimb(LimbType.Torso) or anim.MainLimb
-    -- the held item's centre may stick out past the hand by half its length
-    local reach = ConvertUnits.ToDisplayUnits(anim.ArmLength) + math.max(item.Rect.Width, item.Rect.Height) / 2
+    -- the held item's centre may stick out past the hand by half its length; a plain Lua number would go to the
+    -- overload for whole numbers
+    local reach = ConvertUnits.ToDisplayUnits(Single(anim.ArmLength)) + math.max(item.Rect.Width, item.Rect.Height) / 2
         + REACH_TOLERANCE
     -- written as "not <=" so that a NaN from the client is refused too
     if not (Vector2.Distance(point, torso.WorldPosition) <= reach) then return nil end
@@ -289,9 +328,11 @@ local function throw(character, item, charge, point, target)
     item.Drop(character)
     if item.ParentInventory ~= nil then return false end
     item.SetTransform(start, 0)
-    watchLanding(item, item.body.CollidesWith)
+    watchLanding(item, { CollidesWith = item.body.CollidesWith, DontCleanUp = item.DontCleanUp })
     item.body.CollidesWith = flightCollisions
     item.body.FarseerBody.IsBullet = true
+    -- bots tidying up would catch it in the air
+    item.DontCleanUp = true
     item.body.ApplyLinearImpulse(velocity * item.body.Mass, MAX_BODY_VELOCITY)
     Game.Log(character.Name .. " threw " .. item.Name, LOG_ITEM_INTERACTION)
     return true
@@ -370,7 +411,7 @@ local function launchGrenade(state)
         ceilingsAlong(character, from, state.Target, item))
     item.SetTransform(start or anim.AimSourceSimPos, 0)
     item.body.LinearVelocity = velocity
-    watchLanding(item, false)
+    watchLanding(item, {})
 end
 
 -- Every frame from the click to the end of the game's swing, so that the grenade is caught in the frame it leaves the

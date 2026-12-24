@@ -38,7 +38,9 @@ local HOLD_OFFSET = Vector2(0.45, 0.1)
 local MAX_ARM_SPIN = 15
 -- a thrown item counts as landed once it is this slow, as in the server's check
 local REST_SPEED_SQUARED = 0.01
--- the drop reaches this client separately from the throw message: wait a moment before checking whether it is held
+-- the drop reaches this client separately from the throw message: how long it is waited for
+local DROP_MAX_TIME = 2
+-- a thrown item gets its speed a moment after the drop, so it does not count as landed before
 local FLIGHT_MIN_TIME = 0.3
 -- after the click a grenade still finishes the game's swing before it leaves the hand
 local GRENADE_SWING_TIME = 1
@@ -53,6 +55,8 @@ local CEILING_MARGIN = 0.1
 -- under a ceiling the arc gets flatter by this angle at a time; throws less than MIN_ACROSS (m) across stay as they are
 local ANGLE_STEP = math.rad(2)
 local MIN_ACROSS = 0.1
+-- how deep (m) in a wall the physics itself leaves an item that lies on it
+local MAX_WALL_DEPTH = 0.01
 local TRAJECTORY_STEP = 0.05
 -- the physics world's step, which applies gravity and then the body's damping
 local PHYSICS_STEP = 1 / 60
@@ -67,9 +71,11 @@ local HANDS = {
 }
 
 local inventory = LuaUserData.CreateStatic("Barotrauma.Inventory")
--- each component type has its own Lua descriptor, so the field is opened on both types that hold items this way
+local conversation = LuaUserData.CreateStatic("Barotrauma.ConversationAction")
+-- each component type has its own Lua descriptor, so the field is opened on every type that holds items this way
 LuaUserData.MakeFieldAccessible(LuaUserData.RegisterType("Barotrauma.Items.Components.Holdable"), "scaledHandlePos")
 LuaUserData.MakeFieldAccessible(LuaUserData.RegisterType("Barotrauma.Items.Components.MeleeWeapon"), "handlePos")
+LuaUserData.MakeFieldAccessible(LuaUserData.RegisterType("Barotrauma.Items.Components.Throwable"), "handlePos")
 local zero = Vector2(0, 0)
 local flightCollisions = bit32.bor(Physics.CollisionWall, Physics.CollisionLevel)
 
@@ -83,7 +89,8 @@ local holdingClick = false
 -- the own grenade while aiming: { Item, Throwable, Start, Charge, Thrown, Target, Hand }; the click fixes Charge,
 -- Thrown and Target, and Hand follows the hand until the grenade leaves it
 local aim = nil
--- thrown item -> { CollidesWith, Since }
+-- thrown item -> { Since, CollidesWith, Ended } until it lies still: CollidesWith, what it collided with before, once it
+-- has left the inventory; Ended, whether it has that back
 local flying = {}
 
 local function canAct(character)
@@ -310,10 +317,11 @@ local function pose(character, state, angle, deltaTime)
         local holdable = not item.Removed and isHeld(character, item) and holdableOf(item) or nil
         -- an item that follows the hand's rotation gets no arm pose from the game, so its hand is moved below
         if holdable ~= nil and not holdable.UseHandRotationForHoldAngle then
-            -- a melee weapon holds the item by its unscaled handles and never fills the scaled ones
-            -- (MeleeWeapon.Update)
-            local handles = LuaUserData.IsTargetType(holdable, "Barotrauma.Items.Components.MeleeWeapon")
-                and holdable.handlePos or holdable.scaledHandlePos
+            -- melee weapons and grenades are held by their unscaled handles and never fill the scaled ones
+            -- (MeleeWeapon.Update, Throwable.Update)
+            local unscaled = LuaUserData.IsTargetType(holdable, "Barotrauma.Items.Components.MeleeWeapon")
+                or LuaUserData.IsTargetType(holdable, "Barotrauma.Items.Components.Throwable")
+            local handles = unscaled and holdable.handlePos or holdable.scaledHandlePos
             -- placing holds the item at the end of the straight arm, as far as the hand reaches
             local offset = state.Action == ACTION_PLACE and Vector2(anim.ArmLength, HOLD_OFFSET.Y) or HOLD_OFFSET
             anim.HoldItem(deltaTime, item, handles, offset, false, angle)
@@ -408,9 +416,11 @@ local function lostItem(character, items)
 end
 
 local function updateKeys(character, now)
-    local typing = GUI.KeyboardDispatcher.Subscriber ~= nil
+    -- the game takes no input for the character then either (Character.ControlLocalPlayer)
+    local menu = GUI.InputBlockingMenuOpen or conversation.IsDialogOpen
+    local busy = menu or GUI.KeyboardDispatcher.Subscriber ~= nil
     if own == nil then
-        if typing or not canAct(character) or now - lastStart < COOLDOWN then return end
+        if busy or not canAct(character) or now - lastStart < COOLDOWN then return end
         local action = PlayerInput.KeyHit(THROW_KEY) and ACTION_THROW or PlayerInput.KeyHit(PLACE_KEY) and ACTION_PLACE
         if action then
             local hovered = hoveredItem(character)
@@ -419,9 +429,9 @@ local function updateKeys(character, now)
         return
     end
     if not canAct(character) or lostItem(character, own.Items) or PlayerInput.SecondaryMouseButtonDown()
-        or (not typing and (PlayerInput.KeyHit(THROW_KEY) or PlayerInput.KeyHit(PLACE_KEY))) then
+        or (not busy and (PlayerInput.KeyHit(THROW_KEY) or PlayerInput.KeyHit(PLACE_KEY))) then
         cancel(character)
-    elseif PlayerInput.PrimaryMouseButtonDown() and GUI.MouseOn == nil and not inventory.IsMouseOnInventory then
+    elseif PlayerInput.PrimaryMouseButtonDown() and not menu and GUI.MouseOn == nil and not inventory.IsMouseOnInventory then
         finish(character, now)
     end
 end
@@ -439,21 +449,64 @@ local function touchesSomething(item)
     return false
 end
 
+-- As on the server: a fast item gets into a wall before the physics pushes it out, and the game would take it for
+-- overboard there, so its centre goes back to where an item that only touches the wall has it.
+--   flight    remembers where the item was a frame ago: Last, Submarine
+local function keepOutOfWalls(item, flight)
+    local body = item.body
+    local position = body.SimPosition
+    if flight.Last ~= nil and flight.Submarine == item.Submarine then
+        local half = body.Radius > 0 and body.Radius or math.min(body.Width, body.Height) / 2
+        local move = position - flight.Last
+        local length = move.Length()
+        if length > half / 2 and Submarine.PickBody(flight.Last, position + move * (half / length), nil,
+            flightCollisions) ~= nil then
+            local normal, offset = Submarine.LastPickedNormal, position - Submarine.LastPickedPosition
+            local depth = half - (offset.X * normal.X + offset.Y * normal.Y)
+            if depth > MAX_WALL_DEPTH then
+                position = position + normal * depth
+                body.SetTransform(position, body.Rotation)
+            end
+        end
+    end
+    flight.Last, flight.Submarine = position, item.Submarine
+end
+
+local function endFlight(item, flight)
+    if flight.Ended then return end
+    item.body.CollidesWith = flight.CollidesWith
+    item.body.FarseerBody.IsBullet = false
+    flight.Ended = true
+end
+
 local function updateFlying(now)
     for item, flight in pairs(flying) do
         if item.Removed or item.body == nil then
             flying[item] = nil
-        elseif (now - flight.Since > FLIGHT_MIN_TIME
-            and (item.ParentInventory ~= nil or item.body.LinearVelocity.LengthSquared() < REST_SPEED_SQUARED))
-            or (item.ParentInventory == nil and (item.CurrentHull == nil or touchesSomething(item))) then
-            -- as on the server: past the first wall it falls as anything does, onto the next platform, and out at sea
-            -- there is no platform left to pass
-            item.body.CollidesWith = flight.CollidesWith
-            item.body.FarseerBody.IsBullet = false
+        elseif flight.CollidesWith == nil then
+            if item.ParentInventory == nil then
+                -- only now: a melee weapon takes its usual collisions back as it leaves the hand (MeleeWeapon.Drop)
+                flight.CollidesWith = item.body.CollidesWith
+                flight.Since = now
+                item.body.CollidesWith = flightCollisions
+                item.body.FarseerBody.IsBullet = true
+            elseif now - flight.Since > DROP_MAX_TIME then
+                flying[item] = nil
+            end
+        elseif item.ParentInventory ~= nil or item.CurrentHull == nil
+            or (now - flight.Since > FLIGHT_MIN_TIME and item.body.LinearVelocity.LengthSquared() < REST_SPEED_SQUARED) then
+            -- out at sea there is no platform left to pass
+            endFlight(item, flight)
             flying[item] = nil
-        elseif item.InWater then
-            -- as on the server: in water the item moves as any item, not with a bullet's tenth of the drag
-            item.body.FarseerBody.IsBullet = false
+        else
+            keepOutOfWalls(item, flight)
+            if touchesSomething(item) then
+                -- as on the server: past the first wall it falls as anything does, onto the next platform
+                endFlight(item, flight)
+            elseif item.InWater then
+                -- as on the server: in water the item moves as any item, not with a bullet's tenth of the drag
+                item.body.FarseerBody.IsBullet = false
+            end
         end
     end
 end
@@ -501,13 +554,15 @@ local function think()
     if character ~= nil then
         updateKeys(character, now)
         updateAim(character, now)
+        -- the game selects what is under the cursor when the button is released, before the inputs are cleared below
+        if own ~= nil or holdingClick then character.DisableFocusingOnEntities = true end
     else
         aim = nil
     end
     if next(flying) ~= nil then updateFlying(now) end
 end
 
--- While a throw or a placement waits for the click, the click must not shoot, use or select anything too. The game
+-- While a throw or a placement waits for the click, the click must not shoot or use anything too. The game
 -- resets the same inputs itself while the cursor is over the inventory (Character.ControlLocalPlayer).
 Hook.Patch(INPUT_PATCH_ID, "Barotrauma.Character", "ControlLocalPlayer", function(instance)
     if own == nil and not holdingClick then return end
@@ -534,7 +589,8 @@ end, Hook.HookMethodType.After)
 -- physics does it every step, through platforms, until the first wall.
 local function drawTrajectory(spriteBatch, cam, character, start, velocity, damping)
     velocity = ConvertUnits.ToDisplayUnits(velocity)
-    local fall = Vector2(0, ConvertUnits.ToDisplayUnits(GRAVITY) * PHYSICS_STEP)
+    -- a plain Lua number would go to the overload for whole numbers
+    local fall = Vector2(0, ConvertUnits.ToDisplayUnits(Single(GRAVITY)) * PHYSICS_STEP)
     local substeps = math.floor(TRAJECTORY_STEP / PHYSICS_STEP + 0.5)
     local offset = character.Submarine ~= nil and character.Submarine.SimPosition or zero
     local previous = start
@@ -610,11 +666,7 @@ Networking.Receive(NET_STATE, function(message)
     local now = Timer.GetTime()
     if action == ACTION_RELEASE then
         for _, item in ipairs(items) do
-            if item.body ~= nil then
-                flying[item] = { CollidesWith = item.body.CollidesWith, Since = now }
-                item.body.CollidesWith = flightCollisions
-                item.body.FarseerBody.IsBullet = true
-            end
+            if item.body ~= nil then flying[item] = { Since = now } end
         end
     end
     if character == nil or character == Character.Controlled then return end
