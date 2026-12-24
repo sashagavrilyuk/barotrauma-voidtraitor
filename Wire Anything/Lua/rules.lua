@@ -1,5 +1,5 @@
 -- The rules of wiring in a round: who may do what to which wire, and what it costs. net is how the outcome gets to the
--- players and what the game says of them (server.lua).
+-- players and what the game says of them (server.lua; singleplayer.lua, where the client carries the rules out itself).
 local Wires, limits, net = ...
 local HOLDER, CUTTERS, splices, joints = Wires.HOLDER, Wires.CUTTERS, Wires.splices, Wires.joints
 local CUT, LINK, SHORT, BLOCKED, LIMIT, JOINT, UNJOINT, BUSY = Wires.CUT, Wires.LINK, Wires.SHORT, Wires.BLOCKED, Wires.LIMIT, Wires.JOINT, Wires.UNJOINT, Wires.BUSY
@@ -234,8 +234,10 @@ local function unhook(w, point)
     end
 end
 
--- A piece split off a wire keeps the colour the wire was given in the editor.
-local function paint(piece, from)
+-- A piece split off a wire keeps the colour the wire was given in the editor, and if a player has run that wire it is no
+-- more one of the boat's own, which a server may lock at the start of a round (GameSession.StartRound).
+local function resemble(piece, from)
+    piece.GetComponentString("Wire").NoAutoLock = from.GetComponentString("Wire").NoAutoLock
     if sameColor(piece, from) then return end
     piece.SpriteColor = from.SpriteColor
     net.colour(piece)
@@ -388,10 +390,12 @@ end
 -- Cutters take a joint or sleeve out: each of its wires keeps its end where it was. One a roll is being run from is
 -- taken until that run is over.
 local function removeJoint(user, tool, joint)
-    if not reachable(user, joint.Submarine, joint.Position - joint.Submarine.HiddenSubPosition) then return BLOCKED end
-    for _, x in ipairs(wiresOn(joint)) do
+    if Wires.holdsLocked(joint) or not reachable(user, joint.Submarine, joint.Position - joint.Submarine.HiddenSubPosition) then return BLOCKED end
+    local list = wiresOn(joint)
+    for _, x in ipairs(list) do
         if busy[x] or x.Item.ParentInventory then return BUSY end
     end
+    if #list > 0 then net.disconnected(user, list[1]) end
     takeOut(joint)
     report(user, "removed a joint", joint)
     net.snip(user, tool)
@@ -426,7 +430,7 @@ local function link(user, roll, w, target)
     local pin = pinOf(w)
     local c = contact(target, target.Prefab.Identifier.Value == "vt_powerjoint" or target.Prefab.Identifier.Value == "vt_powersplice")
     local list = wiresOn(target)
-    if busy[w] or #list >= c.MaxWires or (pin and pin.Item == target) or mismatched(kind(w), c.IsPower)
+    if busy[w] or Wires.panelLocked(target) or #list >= c.MaxWires or (pin and pin.Item == target) or mismatched(kind(w), c.IsPower)
         or not reachable(user, sub, point) then return BLOCKED end
     for _, x in ipairs(list) do
         local far = x.OtherConnection(c)
@@ -633,7 +637,7 @@ local function place(client, user, w, point, power)
                 return
             end
             local c, run = contact(joint, power), piece.GetComponentString("Wire")
-            paint(piece, w.Item)
+            resemble(piece, w.Item)
             w.RemoveConnection(pin.Item)
             put(run, 1, pin)
             put(run, 2, c)
@@ -805,7 +809,10 @@ local function cut(client, user, tool, w, here, there, whole)
         give(user, prefab, taken)
         return CUT, taken
     end
+    -- Whether something it was plugged into goes without it now.
+    local apart = a and b or before == 0 and a or behind == 0 and b
     if before == 0 or behind == 0 then
+        if apart then net.disconnected(user, w) end
         report(user, "cut", w.Item)
         net.snip(user, tool)
         if before == 0 then return CUT, shorten(user, w, 1, last, behind) end
@@ -823,7 +830,7 @@ local function cut(client, user, tool, w, here, there, whole)
             return
         end
         local other = piece.GetComponentString("Wire")
-        paint(piece, w.Item)
+        resemble(piece, w.Item)
         -- A wire hanging from a panel stays the piece on that side, so the new one takes the side that is plugged in.
         local moved, slot = b, 2
         if a and not b then moved, slot = a, 1 end
@@ -845,6 +852,7 @@ local function cut(client, user, tool, w, here, there, whole)
         if moved then notify(moved.Item) end
         net.wire(w)
         net.wire(other)
+        if apart then net.disconnected(user, w) end
         report(user, "cut", w.Item)
         net.snip(user, tool)
         reply(client, CUT, taken)
@@ -894,7 +902,7 @@ local function tap(client, user, tool, cutters, w, pos, power)
                 return
             end
             local c, rest = contact(joint, power), piece.GetComponentString("Wire")
-            paint(piece, w.Item)
+            resemble(piece, w.Item)
             if b then w.RemoveConnection(b.Item) else unhook(w, points[#points]) end
             put(rest, 1, c)
             if b then put(rest, 2, b) end
@@ -1049,8 +1057,7 @@ function Rules.tooLong(w)
     return #nodes(w) > 1 and length(w) > limits.spool()
 end
 
--- The wire a player has carried out of a panel last, a roll of its length by now (see WireRelease).
-Rules.taken = nil
+-- A wire a player has carried out of a panel, a roll of its length by now (see WireRelease), joins the others he has.
 function Rules.tookDown(client, item)
     local user = net.controlled(client)
     if not user or not live(item) or not item.ParentInventory then return end
@@ -1164,7 +1171,7 @@ Hook.Patch("WireAnything.WireRelease", "Barotrauma.Items.Components.Wire", "Clea
     w.Item.DontCleanUp = false
     if own then
         setStock(w.Item, own)
-        Rules.taken = w.Item
+        net.tookDown(w.Item)
     end
     local extra, user = surplus[w.Item], args["user"]
     surplus[w.Item] = nil
@@ -1244,12 +1251,14 @@ Hook.Patch("WireAnything.WireStack", "Barotrauma.Item", "CreateDroppedStack", fu
 end, Hook.HookMethodType.Before)
 
 -- A boat is loaded with the body of a wire plugged into nothing on, with the ends of a wire either way round, and may
--- have been saved in the middle of a run.
-Hook.Add("roundStart", "WireAnything.Rules", function()
+-- have been saved in the middle of a run. The first round after the main menu starts before the Lua does, and the wire
+-- has no length yet then (see WireLoaded in init.lua).
+local function takeOver()
     local holders = {}
     for item in Item.ItemList do
         local w = item.HasTag("electricalwire") and not item.ParentInventory and item.GetComponentString("Wire")
         if w and not w.Hidden and loose(w) and #nodes(w) > 1 then
+            if not pinOf(w) then w.UpdateSections() end
             local turned = not w.Connections[1] and pinOf(w)
             hang(w)
             if turned then net.wire(w) end
@@ -1257,7 +1266,9 @@ Hook.Add("roundStart", "WireAnything.Rules", function()
         if item.Prefab.Identifier.Value == HOLDER then holders[#holders + 1] = item end
     end
     for _, holder in ipairs(holders) do settle(holder) end
-end)
+end
+Hook.Add("roundStart", "WireAnything.Rules", takeOver)
+if Game.RoundStarted then takeOver() end
 Hook.Add("roundEnd", "WireAnything.Rules", function()
     surplus = {}
     busy, claims, lastRequest, placed, leaving, lifted = {}, {}, {}, {}, {}, {}

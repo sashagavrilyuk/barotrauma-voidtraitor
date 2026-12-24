@@ -59,6 +59,20 @@ function Wires.onlyPin(item)
     for c in item.GetComponentString("ConnectionPanel").Connections do return c end
 end
 
+-- Whether nothing may be plugged into a joint: the game locks the panels of an outpost and those of some missions.
+function Wires.panelLocked(item)
+    local panel = item.GetComponentString("ConnectionPanel")
+    return panel.Locked or panel.TemporarilyLocked
+end
+
+-- Whether a joint may not be taken out: it would take the end off a wire that is locked.
+function Wires.holdsLocked(item)
+    for _, w in ipairs(Wires.wiresOn(item)) do
+        if w.Locked then return true end
+    end
+    return Wires.panelLocked(item)
+end
+
 -- Wires are the same colour when they are the same wire and none was recoloured in the editor.
 function Wires.sameColor(a, b)
     local c, d = a.SpriteColor, b.SpriteColor

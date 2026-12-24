@@ -1,7 +1,8 @@
 -- What a player with a roll or the cutters in hand sees and does: hints, targets, the light on a wire, and what the client
 -- shows ahead of the server's answer. In the sub editor, which has no server, editor.lua carries the choices out at once,
--- without rolls, reach or a limit to a cut.
-local Wires, limits, variantKey, editor = ...
+-- without rolls, reach or a limit to a cut; in singleplayer alone (singleplayer.lua) does, by the rules of a round.
+local Wires, surroundings = ...
+local limits, variantKey, editor, alone = surroundings()
 local HOLDER, CUTTERS, meets, splices = Wires.HOLDER, Wires.CUTTERS, Wires.meets, Wires.splices
 local CUT, LINK, SHORT, LIMIT, JOINT, UNJOINT, BUSY, HUNG = Wires.CUT, Wires.LINK, Wires.SHORT, Wires.LIMIT, Wires.JOINT, Wires.UNJOINT, Wires.BUSY, Wires.HUNG
 local nodesOf, pinOf, loose, onlyPin = Wires.nodes, Wires.pinOf, Wires.loose, Wires.onlyPin
@@ -44,6 +45,9 @@ local function metres(centimetres) return string.format("%.2f", centimetres / 10
 local function also(line, more) return line .. "  ·  " .. more end
 local function ofKind(line, power) return also(line, power and text.Power or text.Signal) end
 
+-- The server may not let anyone touch the wiring; without a server nobody forbids it.
+local function allowed() return Game.IsSingleplayer or Game.ServerSettings.AllowRewiring end
+
 -- One key goes round the variants; the wheel zooms the free camera of the sub editor.
 local function cycle(index, count) return fill(text.Cycle, {key = variantKey.Value.Name.Value, index = index, count = count}) end
 
@@ -67,12 +71,15 @@ local function send(item, choice)
     -- A cut is sent as its two edges, a free end or a joint cut in as the place it is at.
     local p = choice.spot or choice.point or Vector2.Zero
     local q = choice.edge or p
+    local action = choice.undo and Wires.UNDO or choice.tap and Wires.TAP or choice.alt and Wires.VIA_JOINT or Wires.CONNECT
+    local power, whole = choice.power == true, choice.takeAll == true
+    if alone then return alone.request({tool = item, target = choice.item, action = action, power = power, whole = whole, point = p, edge = q}) end
     local msg = Networking.Start(Wires.REQUEST)
     msg.WriteUInt16(item.ID)
     msg.WriteUInt16(choice.item.ID)
-    msg.WriteByte(choice.undo and Wires.UNDO or choice.tap and Wires.TAP or choice.alt and Wires.VIA_JOINT or Wires.CONNECT)
-    msg.WriteBoolean(choice.power == true)
-    msg.WriteBoolean(choice.takeAll == true)
+    msg.WriteByte(action)
+    msg.WriteBoolean(power)
+    msg.WriteBoolean(whole)
     msg.WriteSingle(p.X)
     msg.WriteSingle(p.Y)
     msg.WriteSingle(q.X)
@@ -83,7 +90,7 @@ end
 -- A wire on the wall as the server has it: one made during the round arrives lying on the floor as a roll, and one plugged
 -- in at one end has that end at its first slot (see turn in rules.lua).
 local function steady(w)
-    if editor or w.Item.ParentInventory or w.Hidden or not w.Item.HasTag("electricalwire") then return end
+    if w.Item.ParentInventory or w.Hidden or not w.Item.HasTag("electricalwire") then return end
     away[w] = nil
     if #nodesOf(w) < 2 then return end
     w.IsActive = false
@@ -95,7 +102,7 @@ local function steady(w)
     end
 end
 
-if not editor then
+if Game.IsMultiplayer then
     Networking.Receive(Wires.ANSWER, function(msg)
         local code, amount = msg.ReadByte(), msg.ReadUInt16()
         if code ~= HUNG then return answer(code, amount) end
@@ -220,16 +227,16 @@ local function scan(user, wire)
                             local far = x.OtherConnection(c)
                             twin = twin or (pin ~= nil and far ~= nil and reaches(pin, wire, far.Item))
                         end
-                        local problem = twin and text.Linked or mismatched(carried, c.IsPower) and text.Mismatch
+                        local problem = Wires.panelLocked(i) and text.Locked or twin and text.Linked or mismatched(carried, c.IsPower) and text.Mismatch
                             or wireCount(c) >= c.MaxWires and text.JointFull or nil
                         nearby[#nearby+1] = {item=i, point=p, blocked=problem ~= nil,
                             label=problem or not pin and text.Start or splices[id] and text.FinishGrow or text.FinishJoint}
                     elseif cutting then
                         -- One a roll is being run from is taken until that run is over.
-                        local led = false
-                        for x in onlyPin(i).Wires do led = led or x.Item.ParentInventory ~= nil end
-                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, blocked=led,
-                            label=led and text.Busy or splices[id] and text.RemoveSleeve or text.RemoveJoint}
+                        local problem = Wires.holdsLocked(i) and text.Locked or nil
+                        for x in onlyPin(i).Wires do problem = problem or x.Item.ParentInventory and text.Busy or nil end
+                        nearby[#nearby+1] = {item=i, point=p, removeJoint=true, blocked=problem ~= nil,
+                            label=problem or splices[id] and text.RemoveSleeve or text.RemoveJoint}
                     end
                 end
             elseif i.HasTag("electricalwire") and not i.ParentInventory then
@@ -610,7 +617,7 @@ local function update()
         end
         return
     end
-    if not user.CanInteract or (not editor and not Game.ServerSettings.AllowRewiring) then target, drag = nil, nil return end
+    if not user.CanInteract or not allowed() then target, drag = nil, nil return end
     local now = Timer.GetTime()
     if working then
         if now >= working.finish then
@@ -713,78 +720,97 @@ Hook.Patch("WireAnything.WirePlacing", "Barotrauma.Items.Components.Holdable", "
     if w and (w.Connections[1] == nil) ~= (w.Connections[2] == nil) then ptable.ReturnValue = true end
 end, Hook.HookMethodType.After)
 
--- The game lets a wire fall off the wall once it is plugged into nothing any more (see WireStay in
--- rules.lua). A wire on its way into an inventory is dropped without a transform. A roll being run, which is
--- active, has no inventory either while the game swaps it with another item.
-local lifted
-Hook.Patch("WireAnything.WireStay", "Barotrauma.Item", "Drop", function(item, args)
-    if editor or item.ParentInventory or not item.HasTag("electricalwire") then return end
-    local w = item.GetComponentString("Wire")
-    if w.Hidden or w.IsActive or away[w] or #nodesOf(w) < 2 then return end
-    if not args["setTransform"] then
-        lifted = w
-        return
-    end
-    -- Thrown out of a panel, it hangs there no longer; the panel tells the server when the button is let go.
-    local user = args["dropper"]
-    local panel = user and user.SelectedItem and user.SelectedItem.GetComponentString("ConnectionPanel")
-    if panel then panel.DisconnectedWires.Remove(w) end
-    args.PreventExecution = true
-end, Hook.HookMethodType.Before)
-
-Hook.Patch("WireAnything.WireLifted", "Barotrauma.Item", "Drop", function() lifted = nil end, Hook.HookMethodType.After)
-
--- A device taken off the wall or removed leaves its wires there, a run led from it too, on the server as well (letGo in
--- rules.lua), which tells how they hang.
-local function letGo(item, panel)
-    if editor or not panel then return end
-    local kept = {}
-    for w in panel.GetAllWires() do
-        local inventory = w.Item.ParentInventory
-        local run = inventory and LuaUserData.IsTargetType(inventory.Owner, "Barotrauma.Character")
-        if (run or not inventory and #nodesOf(w) > 1) and not w.Hidden and w.Item.HasTag("electricalwire") then kept[#kept+1] = w end
-    end
-    for _, w in ipairs(kept) do w.RemoveConnection(item) end
-end
 local panelType = "Barotrauma.Items.Components.ConnectionPanel"
-Hook.Patch("WireAnything.WireDetach", "Barotrauma.Items.Components.Pickable", "DropConnectedWires", function(pickable)
-    letGo(pickable.Item, pickable.Item.GetComponentString("ConnectionPanel"))
-end, Hook.HookMethodType.Before)
-Hook.Patch("WireAnything.WireRemoved", panelType, "RemoveComponentSpecific", function(panel) letGo(panel.Item, panel) end, Hook.HookMethodType.Before)
-
--- Putting the roll away mid-run leaves the wire on the wall on the server; the game would first clear the run here and
--- show the wire drop until the server's answer comes. A run still at its start is cleared on both sides. In the editor
--- a wire taken out of the hand goes, as in the game.
-for _, method in ipairs({"Unequip", "Drop"}) do
-    Hook.Patch("WireAnything.WireKeep" .. method, wireType, method, function(w, args)
-        if editor or not w.Item.HasTag("electricalwire") or w == lifted or w.Length < 16 then return end
-        w.IsActive = false
-        away[w] = true
-        -- Item.Drop has already let the roll fall at the player's feet.
-        if w.Item.body then w.Item.body.Enabled = false end
+-- What the server does with a wire shows here at once, not only when its answer comes. In the sub editor a wire taken out
+-- of the hand goes, as in the game.
+if Game.IsMultiplayer then
+    -- The game lets a wire fall off the wall once it is plugged into nothing any more (see WireStay in
+    -- rules.lua). A wire on its way into an inventory is dropped without a transform. A roll being run, which is
+    -- active, has no inventory either while the game swaps it with another item.
+    local lifted
+    Hook.Patch("WireAnything.WireStay", "Barotrauma.Item", "Drop", function(item, args)
+        if item.ParentInventory or not item.HasTag("electricalwire") then return end
+        local w = item.GetComponentString("Wire")
+        if w.Hidden or w.IsActive or away[w] or #nodesOf(w) < 2 then return end
+        if not args["setTransform"] then
+            lifted = w
+            return
+        end
+        -- Thrown out of a panel, it hangs there no longer; the panel tells the server when the button is let go.
+        local user = args["dropper"]
+        local panel = user and user.SelectedItem and user.SelectedItem.GetComponentString("ConnectionPanel")
+        if panel then panel.DisconnectedWires.Remove(w) end
         args.PreventExecution = true
     end, Hook.HookMethodType.Before)
+
+    Hook.Patch("WireAnything.WireLifted", "Barotrauma.Item", "Drop", function() lifted = nil end, Hook.HookMethodType.After)
+
+    -- A device taken off the wall or removed leaves its wires there, a run led from it too, on the server as well (letGo in
+    -- rules.lua), which tells how they hang.
+    local function letGo(item, panel)
+        if not panel then return end
+        local kept = {}
+        for w in panel.GetAllWires() do
+            local inventory = w.Item.ParentInventory
+            local run = inventory and LuaUserData.IsTargetType(inventory.Owner, "Barotrauma.Character")
+            if (run or not inventory and #nodesOf(w) > 1) and not w.Hidden and w.Item.HasTag("electricalwire") then kept[#kept+1] = w end
+        end
+        for _, w in ipairs(kept) do w.RemoveConnection(item) end
+    end
+    Hook.Patch("WireAnything.WireDetach", "Barotrauma.Items.Components.Pickable", "DropConnectedWires", function(pickable)
+        letGo(pickable.Item, pickable.Item.GetComponentString("ConnectionPanel"))
+    end, Hook.HookMethodType.Before)
+    Hook.Patch("WireAnything.WireRemoved", panelType, "RemoveComponentSpecific", function(panel) letGo(panel.Item, panel) end, Hook.HookMethodType.Before)
+
+    -- Putting the roll away mid-run leaves the wire on the wall on the server; the game would first clear the run here and
+    -- show the wire drop until the server's answer comes. A run still at its start is cleared on both sides.
+    for _, method in ipairs({"Unequip", "Drop"}) do
+        Hook.Patch("WireAnything.WireKeep" .. method, wireType, method, function(w, args)
+            if not w.Item.HasTag("electricalwire") or w == lifted or w.Length < 16 then return end
+            w.IsActive = false
+            away[w] = true
+            -- Item.Drop has already let the roll fall at the player's feet.
+            if w.Item.body then w.Item.body.Enabled = false end
+            args.PreventExecution = true
+        end, Hook.HookMethodType.Before)
+    end
+
+    -- The server finishes a wire that this inventory may still hold. The game takes a connected wire out of the inventory
+    -- only through its picker, which is unset here; otherwise the delayed inventory sync drops the wire later and that drop
+    -- clears its connections.
+    Hook.Patch("WireAnything.WireFinished", panelType, "ClientEventRead", function(panel)
+        for c in panel.Connections do
+            for w in c.Wires do
+                if w.Connections[1] and w.Connections[2] and w.DropOnConnect and w.Item.ParentInventory then
+                    w.Item.ParentInventory.RemoveItem(w.Item)
+                end
+                steady(w)
+            end
+        end
+    end, Hook.HookMethodType.After)
+
+    Hook.Patch("WireAnything.WireSteady", wireType, "ClientEventRead", steady, Hook.HookMethodType.After)
 end
 
 -- The wire under the cursor, and the wires of a free end under it, are lit the way the game lights an item in focus:
 -- drawn with the world, so walls and darkness hide them as they hide the wire itself. The game clears the light every
 -- update, so it is set again right before each frame is drawn.
-Hook.Patch("WireAnything.WireLight", editor and "Barotrauma.SubEditorScreen" or "Barotrauma.GameScreen", "Draw",
-    {"System.Double", "Microsoft.Xna.Framework.Graphics.GraphicsDevice", "Microsoft.Xna.Framework.Graphics.SpriteBatch"}, function()
-    if not target or target.item.Removed then return end
-    if target.points then target.item.IsHighlighted = true end
-    for _, item in ipairs(target.lines or {}) do
-        if not item.Removed then item.IsHighlighted = true end
-    end
-end, Hook.HookMethodType.Before)
+for _, screen in ipairs({"GameScreen", "SubEditorScreen"}) do
+    Hook.Patch("WireAnything.WireLight", "Barotrauma." .. screen, "Draw",
+        {"System.Double", "Microsoft.Xna.Framework.Graphics.GraphicsDevice", "Microsoft.Xna.Framework.Graphics.SpriteBatch"}, function()
+        if not target or target.item.Removed then return end
+        if target.points then target.item.IsHighlighted = true end
+        for _, item in ipairs(target.lines or {}) do
+            if not item.Removed then item.IsHighlighted = true end
+        end
+    end, Hook.HookMethodType.Before)
+end
 
 -- In the sub editor a click on a wire also selects it or drags its nodes. With cutters in hand it only cuts, and at a
 -- joint an empty hand moves the joint.
-if editor then
-    Hook.Patch("WireAnything.WireEditing", wireType, "UpdateEditing", {"System.Collections.Generic.List`1[[Barotrauma.Items.Components.Wire]]"}, function(_, args)
-        if tool and cutting or not tool and editor.steer() then args.PreventExecution = true end
-    end, Hook.HookMethodType.Before)
-end
+Hook.Patch("WireAnything.WireEditing", wireType, "UpdateEditing", {"System.Collections.Generic.List`1[[Barotrauma.Items.Components.Wire]]"}, function(_, args)
+    if editor and (tool and cutting or not tool and editor.steer()) then args.PreventExecution = true end
+end, Hook.HookMethodType.Before)
 
 -- The panel predicts a drop locally. Refuse before the wire leaves the hand.
 Hook.Patch("WireAnything.WirePanel", wireType, "TryConnect", function(w, args)
@@ -811,22 +837,6 @@ Hook.Patch("WireAnything.WirePanel", wireType, "TryConnect", function(w, args)
     end
 end, Hook.HookMethodType.Before)
 
--- The server finishes a wire that this inventory may still hold. The game takes a connected wire out of the inventory
--- only through its picker, which is unset here; otherwise the delayed inventory sync drops the wire later and that drop
--- clears its connections.
-Hook.Patch("WireAnything.WireFinished", panelType, "ClientEventRead", function(panel)
-    for c in panel.Connections do
-        for w in c.Wires do
-            if w.Connections[1] and w.Connections[2] and w.DropOnConnect and w.Item.ParentInventory then
-                w.Item.ParentInventory.RemoveItem(w.Item)
-            end
-            steady(w)
-        end
-    end
-end, Hook.HookMethodType.After)
-
-Hook.Patch("WireAnything.WireSteady", wireType, "ClientEventRead", steady, Hook.HookMethodType.After)
-
 -- The game uses what both hands hold on a click, so one spent on a target places no node of a roll in the other hand.
 Hook.Patch("WireAnything.WireTap", wireType, "Use", function(w, args)
     if target or click then
@@ -836,7 +846,7 @@ Hook.Patch("WireAnything.WireTap", wireType, "Use", function(w, args)
     -- Wire.Update already computes a boat-relative node outside, but requires a background structure.
     local user = args["character"]
     if user and user == Character.Controlled and not user.Submarine and w.Item == tool and user.CanInteract
-        and not w.Locked and Game.ServerSettings.AllowRewiring then
+        and not w.Locked and allowed() then
         local pin = w.Connections[1] or w.Connections[2]
         if pin and pin.Item.Submarine then w.canPlaceNode = true end
     end
@@ -887,6 +897,7 @@ Hook.Patch("WireAnything.WiringHUD", "Barotrauma.CharacterHUD", "Draw", function
         y = y - font.LineHeight - 10
     end
     if show then line(notice, yellow) end
+    if ready and not allowed() then return line(text.Forbidden, red) end
     -- A run placed freely shows no hints, as the game shows none for an item being attached freely.
     if ready and freeRun(tool.GetComponentString("Wire")) then line = function() end end
     if ready and not cutting then
@@ -1007,8 +1018,10 @@ Hook.Patch("WireAnything.WireLabel", connectionType, "GetWireLabel", function(_,
 end, Hook.HookMethodType.After)
 
 local function start()
-    -- The player may have changed the language of the game.
+    -- The player may have changed the language of the game, or gone from the sub editor into a test of the boat.
     words = {}
+    limits, variantKey, editor, alone = surroundings()
+    if alone then alone.answer = answer end
     Hook.Remove("think", "WireAnything.Client")
     Hook.Add("think", "WireAnything.Client", update)
 end
@@ -1017,9 +1030,11 @@ Hook.Add("item.equip", "WireAnything.Client", function(item, user)
 end)
 -- A boat is loaded with the body of a wire plugged into nothing on.
 Hook.Add("roundStart", "WireAnything.Client", function()
-    for item in Item.ItemList do
-        local w = item.HasTag("electricalwire") and item.GetComponentString("Wire")
-        if w and loose(w) then steady(w) end
+    if Game.IsMultiplayer then
+        for item in Item.ItemList do
+            local w = item.HasTag("electricalwire") and item.GetComponentString("Wire")
+            if w and loose(w) then steady(w) end
+        end
     end
     start()
 end)
@@ -1027,6 +1042,8 @@ Hook.Add("roundEnd", "WireAnything.Client", function()
     Hook.Remove("think", "WireAnything.Client")
     Hook.Remove("think", "WireAnything.WirePull")
     away, nearby, tool, target, click, notice, placing, labels, working, drag, tooLong = {}, {}, nil, nil, nil, nil, 0, {}, nil, nil, nil
+    -- A test of the boat goes back to the sub editor, which has no start of its own.
+    if not Game.IsMultiplayer then Timer.NextFrame(function() if Game.IsSubEditor then start() end end) end
 end)
 -- The editor has no round, and an empty hand there still points at things to delete.
 if Game.RoundStarted or editor then start() end

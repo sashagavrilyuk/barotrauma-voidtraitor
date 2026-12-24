@@ -3,12 +3,16 @@
 local Wires, limits, loadRules = ...
 
 local componentEvent = LuaUserData.CreateStatic("Barotrauma.Item+ComponentStateEventData", true)
+local main = LuaUserData.CreateStatic("Barotrauma.GameMain")
+LuaUserData.RegisterType("Barotrauma.KarmaManager")
 local effectEvent = LuaUserData.CreateStatic("Barotrauma.Item+ApplyStatusEffectEventData", true)
 LuaUserData.RegisterType("System.Collections.Generic.HashSet`1[[Barotrauma.Items.Components.Wire]], System.Collections")
 -- ServerLog.MessageType.Wiring
 local LOG_WIRING = 5
 
 local net = {}
+-- The wire carried out of a panel within the read under way.
+local taken
 
 function net.controlled(client) return client.InGame and client.Character or nil end
 
@@ -38,6 +42,9 @@ function net.colour(item)
     Networking.CreateEntityEvent(item, Item.ChangePropertyEventData(item.SerializableProperties[Identifier("SpriteColor")], item))
 end
 
+-- As when a wire is unplugged in a panel, a player who takes many apart in a minute loses karma.
+function net.disconnected(user, w) main.Server.KarmaManager.OnWireDisconnected(user, w) end
+
 -- Everyone nearby hears the cutters snip: each client plays the sound of their OnSevered effect.
 function net.snip(user, tool)
     Networking.CreateEntityEvent(tool, effectEvent.__new(ActionType.OnSevered, tool.GetComponentString("Holdable"), user, nil, nil, nil))
@@ -50,6 +57,8 @@ function net.hung(user, item)
         if client.Character == user then net.reply(client, Wires.HUNG, item.ID) end
     end
 end
+
+function net.tookDown(item) taken = item end
 
 function net.log(line) Game.Log(line, LOG_WIRING) end
 
@@ -95,7 +104,7 @@ end, Hook.HookMethodType.After)
 -- the wire away.
 local receiving, refused
 Hook.Patch("WireAnything.PullRead", "Barotrauma.Inventory", "ServerEventRead", function(_, args)
-    receiving, refused, Rules.taken = args["sender"], nil, nil
+    receiving, refused, taken = args["sender"], nil, nil
 end, Hook.HookMethodType.Before)
 
 Hook.Patch("WireAnything.Pull", "Barotrauma.Item", "CanClientAccess", function(item, ptable)
@@ -108,8 +117,8 @@ Hook.Patch("WireAnything.Pull", "Barotrauma.Item", "CanClientAccess", function(i
 end, Hook.HookMethodType.After)
 
 Hook.Patch("WireAnything.Pulled", "Barotrauma.Inventory", "ServerEventRead", function()
-    local client, back, item = receiving, refused, Rules.taken
-    receiving, refused, Rules.taken = nil, nil, nil
+    local client, back, item = receiving, refused, taken
+    receiving, refused, taken = nil, nil, nil
     if not Game.RoundStarted then return end
     if item and not item.Removed and item.ParentInventory then
         Rules.tookDown(client, item)

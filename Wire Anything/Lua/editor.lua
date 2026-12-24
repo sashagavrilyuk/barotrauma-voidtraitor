@@ -608,7 +608,7 @@ end
 local asked
 Hook.Patch("WireAnything.EditorTools", "Barotrauma.CharacterInventory", "QuickUseItem", function(_, args)
     local user, item = Character.Controlled, args["item"]
-    if not swaps[item.Prefab.Identifier.Value] or not Game.SubEditorScreen.WiringMode or not user or item.ParentInventory ~= user.Inventory then return end
+    if not swaps[item.Prefab.Identifier.Value] or not Game.IsSubEditor or not Game.SubEditorScreen.WiringMode or not user or item.ParentInventory ~= user.Inventory then return end
     args.PreventExecution = true
     asked = item
 end, Hook.HookMethodType.Before)

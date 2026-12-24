@@ -60,6 +60,7 @@
   <WireAnything.Joint>Joint placed</WireAnything.Joint>
   <WireAnything.RemoveJoint>LMB  ·  Remove the joint</WireAnything.RemoveJoint>
   <WireAnything.RemoveSleeve>LMB  ·  Remove the sleeve</WireAnything.RemoveSleeve>
+  <WireAnything.Forbidden>The server does not allow rewiring</WireAnything.Forbidden>
   <WireAnything.JointFull>The joint is full</WireAnything.JointFull>
   <WireAnything.Linked>Already connected</WireAnything.Linked>
   <WireAnything.UndoJoint>RMB: take the joint back</WireAnything.UndoJoint>

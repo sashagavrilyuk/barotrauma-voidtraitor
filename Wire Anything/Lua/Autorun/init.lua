@@ -22,6 +22,10 @@ for prefab in ItemPrefab.Prefabs do
     end
 end
 
+-- The game works out the length of a loaded wire and what to draw of it only once it is plugged in somewhere (Wire.Load,
+-- Connection.InitializeFromLoaded). One with both its ends free would be there unseen, in a round and in the sub editor.
+Hook.Patch("WireAnything.WireLoaded", "Barotrauma.Items.Components.Wire", "Load", function(w) w.UpdateSections() end, Hook.HookMethodType.After)
+
 local Wires = assert(loadfile(path .. "/Lua/wires.lua"))()
 
 local function limit(name, factor)
@@ -34,18 +38,21 @@ local limits = {spool = limit("RollLength", 100), gap = limit("ShortestCut", 1),
 local longest = limit("LongestCut", 1)
 function limits.most() return math.max(longest(), limits.gap()) end
 
+local function loadRules(net) return assert(loadfile(path .. "/Lua/rules.lua"))(Wires, limits, net) end
 if SERVER then
-    assert(loadfile(path .. "/Lua/server.lua"))(Wires, limits, function(net)
-        return assert(loadfile(path .. "/Lua/rules.lua"))(Wires, limits, net)
-    end)
+    assert(loadfile(path .. "/Lua/server.lua"))(Wires, limits, loadRules)
     return
 end
 
-local editor
-if Game.IsSubEditor then
-    editor = assert(loadfile(path .. "/Lua/editor.lua"))(Wires)
-    limits = {gap = function() return editor.gap end, most = function() return math.huge end, remove = function() return math.huge end}
-elseif not Game.IsMultiplayer then
-    return
+local variantKey, variantKeyAlone = setting(SettingControl, "VariantKey"), setting(SettingControl, "VariantKeySingleplayer")
+local editor = Game.IsSubEditor and assert(loadfile(path .. "/Lua/editor.lua"))(Wires)
+local alone = not Game.IsMultiplayer and assert(loadfile(path .. "/Lua/singleplayer.lua"))(Wires, limits, loadRules)
+local editorLimits = {gap = function() return editor.gap end, most = function() return math.huge end, remove = function() return math.huge end}
+-- Where the wires are worked on. The Lua loaded for the sub editor runs on in a test of the boat and in the editor after
+-- it, so client.lua asks again at every start.
+local function surroundings()
+    if Game.IsMultiplayer then return limits, variantKey end
+    if Game.IsSubEditor then return editorLimits, variantKey, editor end
+    return limits, variantKeyAlone, nil, alone
 end
-assert(loadfile(path .. "/Lua/client.lua"))(Wires, limits, setting(SettingControl, "VariantKey"), editor)
+assert(loadfile(path .. "/Lua/client.lua"))(Wires, surroundings)

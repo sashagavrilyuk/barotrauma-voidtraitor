@@ -60,6 +60,7 @@
   <WireAnything.Joint>Муфта поставлена</WireAnything.Joint>
   <WireAnything.RemoveJoint>ЛКМ  ·  Убрать муфту</WireAnything.RemoveJoint>
   <WireAnything.RemoveSleeve>ЛКМ  ·  Убрать гильзу</WireAnything.RemoveSleeve>
+  <WireAnything.Forbidden>Сервер запретил работу с проводкой</WireAnything.Forbidden>
   <WireAnything.JointFull>Муфта заполнена</WireAnything.JointFull>
   <WireAnything.Linked>Уже соединено</WireAnything.Linked>
   <WireAnything.UndoJoint>ПКМ — отменить муфту</WireAnything.UndoJoint>
