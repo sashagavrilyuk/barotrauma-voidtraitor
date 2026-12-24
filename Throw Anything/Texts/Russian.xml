@@ -11,5 +11,5 @@
   <Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>То же в одиночной игре: там клавиша X переключает персонажей.</Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>
   <Throw_x0020_Anything.GrenadeArc.DisplayName>Замах и для гранат</Throw_x0020_Anything.GrenadeArc.DisplayName>
   <Throw_x0020_Anything.GrenadeArc.DisplayCategory>Throw Anything</Throw_x0020_Anything.GrenadeArc.DisplayCategory>
-  <Throw_x0020_Anything.GrenadeArc.Tooltip>Граната летит в точку прицела и не дальше, чем хватает замаха при прицеливании: после быстрого клика она упадёт рядом. Выключено — гранаты как в обычной игре. В сетевой игре решает сервер.</Throw_x0020_Anything.GrenadeArc.Tooltip>
+  <Throw_x0020_Anything.GrenadeArc.Tooltip>Граната летит в точку прицела и не дальше, чем хватает замаха при прицеливании: после быстрого клика она упадёт рядом. Выключено — гранаты как в обычной игре. В сетевой игре решает сервер: хост меняет это в главном меню до его запуска.</Throw_x0020_Anything.GrenadeArc.Tooltip>
 </infotexts>

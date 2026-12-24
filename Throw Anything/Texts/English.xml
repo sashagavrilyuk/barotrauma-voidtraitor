@@ -11,5 +11,5 @@
   <Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>The same in singleplayer, where the game uses X to switch between your characters.</Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>
   <Throw_x0020_Anything.GrenadeArc.DisplayName>Wind up grenades too</Throw_x0020_Anything.GrenadeArc.DisplayName>
   <Throw_x0020_Anything.GrenadeArc.DisplayCategory>Throw Anything</Throw_x0020_Anything.GrenadeArc.DisplayCategory>
-  <Throw_x0020_Anything.GrenadeArc.Tooltip>Grenades fly to the point you aim at, and as far as you wind up while aiming; a quick click drops them close. Off: grenades work as in the game. In multiplayer the server decides.</Throw_x0020_Anything.GrenadeArc.Tooltip>
+  <Throw_x0020_Anything.GrenadeArc.Tooltip>Grenades fly to the point you aim at, and as far as you wind up while aiming; a quick click drops them close. Off: grenades work as in the game. In multiplayer the server decides: its host sets this in the main menu before starting it.</Throw_x0020_Anything.GrenadeArc.Tooltip>
 </infotexts>
