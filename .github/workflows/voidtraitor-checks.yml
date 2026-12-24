@@ -25,6 +25,7 @@ jobs:
                "Void traitor pack/Lua" \
                "VoidTraitorPackBuilder/Custom/Lua" \
                "Throw Anything/Lua" \
+               "Wire Anything/Lua" \
                -type f -iname '*.lua' -print0 | xargs -0 -r -n1 luac5.4 -p
 
       - name: Check XML and pack synchronization
@@ -40,7 +41,7 @@ jobs:
               Path("traitormod-voidtraitor/filelist.xml"),
               builder / "filelist.xml",
           )
-          for folder in (builder, pack, Path("Throw Anything")):
+          for folder in (builder, pack, Path("Throw Anything"), Path("Wire Anything")):
               sources += tuple(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".xml")
           # this unregistered Hungry Europans guide contains only an XML comment
           guide = pack / "Hungry Europans/Content/Items/#Presets/#Suggested_Values.xml"
