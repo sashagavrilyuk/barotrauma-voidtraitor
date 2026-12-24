@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="English" nowhitespace="false" translatedname="English">
+  <Throw_x0020_Anything.ThrowKey.DisplayName>Throw</Throw_x0020_Anything.ThrowKey.DisplayName>
+  <Throw_x0020_Anything.ThrowKey.DisplayCategory>Throw Anything</Throw_x0020_Anything.ThrowKey.DisplayCategory>
+  <Throw_x0020_Anything.ThrowKey.Tooltip>Press it to wind up what you hold, or the item under the cursor in your inventory, then left-click to throw. The longer you wind up, the farther it can fly. Press it again or right-click to cancel.</Throw_x0020_Anything.ThrowKey.Tooltip>
+  <Throw_x0020_Anything.PlaceKey.DisplayName>Place (multiplayer)</Throw_x0020_Anything.PlaceKey.DisplayName>
+  <Throw_x0020_Anything.PlaceKey.DisplayCategory>Throw Anything</Throw_x0020_Anything.PlaceKey.DisplayCategory>
+  <Throw_x0020_Anything.PlaceKey.Tooltip>Press it to reach out with what you hold, then left-click to let it go exactly there.</Throw_x0020_Anything.PlaceKey.Tooltip>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.DisplayName>Place (singleplayer)</Throw_x0020_Anything.PlaceKeySingleplayer.DisplayName>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.DisplayCategory>Throw Anything</Throw_x0020_Anything.PlaceKeySingleplayer.DisplayCategory>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>The same in singleplayer, where the game uses X to switch between your characters.</Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>
+  <Throw_x0020_Anything.GrenadeArc.DisplayName>Wind up grenades too</Throw_x0020_Anything.GrenadeArc.DisplayName>
+  <Throw_x0020_Anything.GrenadeArc.DisplayCategory>Throw Anything</Throw_x0020_Anything.GrenadeArc.DisplayCategory>
+  <Throw_x0020_Anything.GrenadeArc.Tooltip>Grenades fly to the point you aim at, and as far as you wind up while aiming; a quick click drops them close. Off: grenades work as in the game. In multiplayer the server decides.</Throw_x0020_Anything.GrenadeArc.Tooltip>
+</infotexts>

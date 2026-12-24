@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<infotexts language="Russian" nowhitespace="false" translatedname="Русский">
+  <Throw_x0020_Anything.ThrowKey.DisplayName>Бросить</Throw_x0020_Anything.ThrowKey.DisplayName>
+  <Throw_x0020_Anything.ThrowKey.DisplayCategory>Throw Anything</Throw_x0020_Anything.ThrowKey.DisplayCategory>
+  <Throw_x0020_Anything.ThrowKey.Tooltip>Нажмите, чтобы замахнуться тем, что в руках, или предметом под курсором в инвентаре, и бросьте левой кнопкой мыши. Чем дольше замах, тем дальше может улететь предмет. Повторное нажатие или правая кнопка мыши — отмена.</Throw_x0020_Anything.ThrowKey.Tooltip>
+  <Throw_x0020_Anything.PlaceKey.DisplayName>Положить (сетевая игра)</Throw_x0020_Anything.PlaceKey.DisplayName>
+  <Throw_x0020_Anything.PlaceKey.DisplayCategory>Throw Anything</Throw_x0020_Anything.PlaceKey.DisplayCategory>
+  <Throw_x0020_Anything.PlaceKey.Tooltip>Нажмите, чтобы вытянуть руку с предметом, и отпустите его точно в этом месте левой кнопкой мыши.</Throw_x0020_Anything.PlaceKey.Tooltip>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.DisplayName>Положить (одиночная игра)</Throw_x0020_Anything.PlaceKeySingleplayer.DisplayName>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.DisplayCategory>Throw Anything</Throw_x0020_Anything.PlaceKeySingleplayer.DisplayCategory>
+  <Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>То же в одиночной игре: там клавиша X переключает персонажей.</Throw_x0020_Anything.PlaceKeySingleplayer.Tooltip>
+  <Throw_x0020_Anything.GrenadeArc.DisplayName>Замах и для гранат</Throw_x0020_Anything.GrenadeArc.DisplayName>
+  <Throw_x0020_Anything.GrenadeArc.DisplayCategory>Throw Anything</Throw_x0020_Anything.GrenadeArc.DisplayCategory>
+  <Throw_x0020_Anything.GrenadeArc.Tooltip>Граната летит в точку прицела и не дальше, чем хватает замаха при прицеливании: после быстрого клика она упадёт рядом. Выключено — гранаты как в обычной игре. В сетевой игре решает сервер.</Throw_x0020_Anything.GrenadeArc.Tooltip>
+</infotexts>

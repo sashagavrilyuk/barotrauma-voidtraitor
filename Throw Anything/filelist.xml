@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<contentpackage name="Throw Anything" modversion="1.0.0" corepackage="False" gameversion="1.15.41.0">
+  <!-- A package counts as multiplayer content only with a file of this kind; without it players joining a server do not get the mod. -->
+  <Item file="%ModDir%/Content/Items.xml" />
+  <Text file="%ModDir%/Texts/English.xml" />
+  <Text file="%ModDir%/Texts/Russian.xml" />
+</contentpackage>
