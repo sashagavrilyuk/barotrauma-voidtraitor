@@ -115,22 +115,50 @@ Hook.Add("stop", "VoidTraitorPack.DetachableDevices", function()
     added = {}
 end)
 
+-- the vent of a suit locker or a tank shelf, which the game links to the boat's oxygen generators by itself
+local function selfLinkingVent(item)
+    local vent = item.GetComponentString("Vent")
+    if vent ~= nil and vent.LinkWithOtherVentsIdOrTag ~= "" then return vent end
+end
+
 -- vanilla drops a device's wires when it is picked up; here they have to be disconnected first. the hint names the
--- first reason, so the one players cannot undo comes first
+-- first reason, so the one players cannot undo comes first, with the linked entity or the number of wires
 local function blockedBy(item)
-    -- picking an item up breaks its links (Pickable.OnPicked), and they cannot be made again in the game
-    for _ in item.linkedTo do return "linked" end
+    -- picking an item up breaks its links (Pickable.OnPicked), and only the game's own ones can be made again in a round
+    local vent = selfLinkingVent(item)
+    for linked in item.linkedTo do
+        if vent == nil or not LuaUserData.IsTargetType(linked, "Barotrauma.Item")
+            or linked.GetComponentString("OxygenGenerator") == nil then
+            return "linked", linked
+        end
+    end
+    local wires = 0
     for component in item.Components do
         if LuaUserData.IsTargetType(component, "Barotrauma.Items.Components.ConnectionPanel") then
             for connection in component.Connections do
-                for _ in connection.Wires do return "wires" end
+                for wire in connection.Wires do
+                    if wire.Locked then return "locked" end
+                    wires = wires + 1
+                end
             end
         end
     end
+    if wires > 0 then return "wires", wires end
     if item.GetComponentString("Reactor") ~= nil then
         for _ in item.OwnInventory.AllItems do return "fuel" end
     end
 end
+
+-- a locker hung elsewhere is linked anew by the game, to the generators of the boat it is on, once it has power
+-- (Vent.Update). not when it is taken off: it would be linked at once, in the hands of the player
+LuaUserData.MakeFieldAccessible(LuaUserData.RegisterType("Barotrauma.Items.Components.Vent"),
+    "hasAutomaticallyLinkedToVents")
+Hook.Patch("VoidTraitorPack.DetachableDevices.Relink", "Barotrauma.Items.Components.Holdable", "AttachToWall",
+    function(holdable)
+        if not Game.RoundStarted then return end
+        local vent = selfLinkingVent(holdable.Item)
+        if vent ~= nil then vent.hasAutomaticallyLinkedToVents = false end
+    end, Hook.HookMethodType.After)
 
 -- the game's own answer in the last check: a device it keeps, like one with a locked connection panel, stays whatever
 -- players disconnect
@@ -252,18 +280,43 @@ Hook.Patch("VoidTraitorPack.DetachableDevices.Tear", "Barotrauma.Items.Component
     end, Hook.HookMethodType.After)
 
 -- the interaction hint says why a device does not come off instead of offering the crowbar
-local detachText = TextManager.ParseInputTypes(TextManager.Get("vt.detach.crowbar"))
-local blockedTexts = { wires = TextManager.Get("vt.detach.wires"), fuel = TextManager.Get("vt.detach.fuel") }
-local fixedText = TextManager.Get("vt.detach.fixed")
+local texts = { crowbar = TextManager.ParseInputTypes(TextManager.Get("vt.detach.crowbar")) }
+for _, reason in ipairs({ "linked", "locked", "wires", "fuel", "outpost", "fixed" }) do
+    texts[reason] = TextManager.Get("vt.detach." .. reason)
+end
+
+local function whyNot(item, holdable)
+    if holdable.CanBeDeattached() then return "crowbar" end
+    if gameAllowed then
+        local reason, detail = blockedBy(item)
+        if reason ~= "linked" then return reason, detail end
+        if LuaUserData.IsTargetType(detail, "Barotrauma.Item") then return reason, detail.Name end
+        return "fixed"
+    end
+    if holdable.TemporarilyDisableDetaching then return "outpost" end
+    local panel = item.GetComponentString("ConnectionPanel")
+    if panel ~= nil and (panel.Locked or panel.TemporarilyLocked or not Game.ServerSettings.AllowRewiring) then
+        return "locked"
+    end
+    return "fixed"
+end
+
+-- the game keeps the hint until the focus or the hands change, so a new reason, like a wire somebody else has cut, has
+-- it made anew
+local shownReason, shownDetail
 
 Hook.Patch("VoidTraitorPack.DetachableDevices.Hint", "Barotrauma.Item", "GetHUDTexts", function(item, ptable)
-    if not ptable["recreateHudTexts"] or added[item.Prefab.Identifier.Value] == nil then return end
+    if added[item.Prefab.Identifier.Value] == nil then return end
     local holdable = item.GetComponentString("Holdable")
     if not holdable.Attached then return end
-    if holdable.CanBeDeattached() then
-        holdable.DisplayMsg = detachText
+    local reason, detail = whyNot(item, holdable)
+    if reason == shownReason and detail == shownDetail and not ptable["recreateHudTexts"] then return end
+    shownReason, shownDetail = reason, detail
+    ptable["recreateHudTexts"] = true
+    if detail == nil then
+        holdable.DisplayMsg = texts[reason]
     else
-        holdable.DisplayMsg = gameAllowed and blockedTexts[blockedBy(item)] or fixedText
+        holdable.DisplayMsg = RawLString((string.gsub(texts[reason].Value, "%[%a+%]", function() return detail end)))
     end
 end, Hook.HookMethodType.Before)
 
@@ -279,3 +332,21 @@ Hook.Patch("VoidTraitorPack.DetachableDevices.HintBlocked", "Barotrauma.Item", "
             return missingRequirement
         end
     end, Hook.HookMethodType.After)
+
+-- nothing in the game tells how to hang what is carried; while the player aims, its own preview does
+local hangText = TextManager.ParseInputTypes(TextManager.Get("vt.detach.hang"))
+local hangBackground = Color.Black * 0.7
+
+Hook.Patch("VoidTraitorPack.DetachableDevices.Hang", "Barotrauma.CharacterHUD", "Draw", function(_, ptable)
+    local character = ptable["character"]
+    if GUI.DisableHUD or character ~= Character.Controlled or character.Inventory == nil
+        or character.SelectedItem ~= nil or character.IsKeyDown(InputType.Aim) then
+        return
+    end
+    local item = character.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)
+    if item == nil or added[item.Prefab.Identifier.Value] == nil and not item.HasTag("vt_frame") then return end
+    local font, line = GUI.Style.SmallFont, hangText.Value
+    local position = ptable["cam"].WorldToScreen(item.DrawPosition - Vector2(0, item.Rect.Height / 2 + 10))
+    GUI.DrawString(ptable["spriteBatch"], Vector2(math.floor(position.X - font.MeasureString(line).X / 2),
+        math.floor(position.Y)), line, Color.Cyan, hangBackground, 2, font)
+end, Hook.HookMethodType.After)
