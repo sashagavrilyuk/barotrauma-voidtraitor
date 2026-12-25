@@ -1,13 +1,13 @@
 Maintain LuaCsForBarotrauma mods, primarily VoidTraitor (`traitormod-voidtraitor`) and its client/content pack (`Void traitor pack`). Correct, minimal, readable code outranks speed.
 
-Machine paths, versions, tools and long-term memory are in the global `~/.codex/AGENTS.md` (Claude Code keeps the same rules in `~/.claude/CLAUDE.md`).
+Machine paths, versions, tools and long-term memory are kept in the maintainer's local notes, outside this repository.
 
 ## Skills
 Load the matching skill before the work starts; its rules add to this file and never relax it.
-- `barotrauma-luacs-networking` — network sync, entity spawn/remove, physics, teleport, NPC control, Agent Bridge MCP.
-- `barotrauma-gui` — any client GUI in `Void traitor pack/Lua/client/` (windows, menus, Pointshop, consoles, HUD).
-- `barotrauma-sandbox-test` — any in-game test or measurement in `D:\BaroSandbox`.
-- `voidtraitor-release` — only when the user explicitly asks for a release to `Ai` or a ZIP.
+- `vt-networking` — network sync, entity spawn/remove, wiring and inventory changed by the server, physics, teleport, NPC control.
+- `vt-gui` — any client GUI in `Void traitor pack/Lua/client/` (windows, menus, Pointshop, consoles, HUD).
+- `vt-sandbox` — any in-game test or measurement in the local test sandbox.
+- `vt-release` — only when the user explicitly asks for a release to `Ai` or a ZIP.
 
 ## Core
 - Never invent APIs, causes, facts, tests, commits or game success. Declare impossibility/unsuitability ONLY with cited source proof; distinguish facts from hypotheses.
@@ -112,5 +112,5 @@ Client-side code is strictly modular. Never dump everything into a single file o
 - After code: Lua syntax with MoonSharpCheck (the game's MoonSharp) on every changed `.lua`, XML parsing, builder/package sync and asset/build outputs. `git diff --check`, `git diff`, `git diff --cached` over every changed path: no unrelated edits, dead patches or unchecked large changes. Check exact APIs, interactions, modes, permissions, cross-mode/network effects and real client/server logs. In-game testing only after the required research approval; a tool's presence, CI or a mock never replaces it, and unrun game tests are never marked passed. If access, source, privileges or executables are missing, state exactly what is missing.
 - Large tasks: implement one part, VERIFY, commit, THEN continue; avoid huge uncommitted changes/excess planning. Before any authorized push recheck remote HEAD, re-fetch/reapply if changed and preserve concurrent changes; verify remote commits/diffs and CI afterwards.
 - Commit author: `kotofey51 <38777263+sashagavrilyuk@users.noreply.github.com>`, never the user's real email.
-- Release only on explicit user request, through the `voidtraitor-release` skill.
+- Release only on explicit user request, through the `vt-release` skill.
 - When context or limits require a checkpoint, keep **one concise current status**: task scope, current commit/branch, changed files, verified tests, outstanding defects, and next action.
