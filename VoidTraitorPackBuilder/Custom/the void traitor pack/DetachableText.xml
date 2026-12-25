@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <infotexts language="Russian" nowhitespace="false" translatedname="Русский">
   <vt.detach.crowbar>[[use]] Отодрать (Лом)</vt.detach.crowbar>
+  <vt.detach.scrap>[[use]] Отодрать (Лом)  ·  разбирается в деконструкторе</vt.detach.scrap>
   <vt.detach.wires>Отодрать (Лом): сначала отсоедините провода ([count])</vt.detach.wires>
   <vt.detach.fuel>Отодрать (Лом): сначала выньте топливо</vt.detach.fuel>
   <vt.detach.linked>Отодрать (Лом) нельзя: связано с «[name]»</vt.detach.linked>
@@ -8,4 +9,5 @@
   <vt.detach.outpost>Отодрать (Лом) нельзя: имущество аванпоста</vt.detach.outpost>
   <vt.detach.fixed>Отодрать (Лом) нельзя: закреплено намертво</vt.detach.fixed>
   <vt.detach.hang>[[aim]] Прицелиться, [[use]] Повесить</vt.detach.hang>
+  <vt.detach.hangorscrap>[[aim]] Прицелиться, [[use]] Повесить  ·  в деконструкторе разберётся на детали</vt.detach.hangorscrap>
 </infotexts>

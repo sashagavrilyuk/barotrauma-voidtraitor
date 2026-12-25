@@ -29,12 +29,13 @@ local EXCLUDED_CATEGORIES = { "legacy", "thalamus" }
 local WIRE_JOINTS = { vt_powerjoint = true, vt_signaljoint = true, vt_signalsplice = true }
 -- in display units: the reactor (2.6 m) and the shuttle engine are carried, the main engines (3.3 and 8 m) are not
 local MAX_SIZE = 300
--- by sprite area in square metres: seconds to pry off and speed while carrying; a reactor is always the heaviest
+-- by sprite area in square metres: seconds to pry off and speed while carrying, and the steel in it
+-- (device_assembly.lua); a reactor is always the heaviest
 local CLASSES = {
-    { MinArea = 6, Time = 60, Speed = 0.15 },
-    { MinArea = 3, Time = 20, Speed = 0.25 },
-    { MinArea = 0.6, Time = 10, Speed = 0.5 },
-    { MinArea = 0, Time = 5, Speed = 0.75 },
+    { MinArea = 6, Time = 60, Speed = 0.15, Steel = 4 },
+    { MinArea = 3, Time = 20, Speed = 0.25, Steel = 3 },
+    { MinArea = 0.6, Time = 10, Speed = 0.5, Steel = 2 },
+    { MinArea = 0, Time = 5, Speed = 0.75, Steel = 1 },
 }
 local HOLDABLE = [[<Holdable selectkey="Select" pickkey="Use" slots="RightHand+LeftHand" msg="vt.detach.crowbar"
     MsgWhenDropped="ItemMsgPickupSelect" PickingTime="%d" aimpos="65,-10" handle1="0,0" attachable="true"
@@ -43,7 +44,7 @@ local HOLDABLE = [[<Holdable selectkey="Select" pickkey="Use" slots="RightHand+L
     <StatusEffect type="OnActive" target="Character" SpeedMultiplier="%s" setvalue="true"/>
 </Holdable>]]
 
--- prefab identifier -> the elements added to its XML
+-- prefab identifier -> the elements added to its XML, and its class
 local added = {}
 
 -- items that effects create during the round, like the radiation a shot leaves where it hits, are no fixtures to pry
@@ -97,7 +98,7 @@ for prefab in ItemPrefab.Prefabs do
         -- Holdable takes the body that exists when it is created, so the body goes first
         root.AddFirst(body)
         root.Add(holdable)
-        added[prefab.Identifier.Value] = { body, holdable }
+        added[prefab.Identifier.Value] = { body, holdable, Class = class }
         -- Holdable makes MiniMap require a picker even when the monitor is on the wall.
         if CLIENT and prefab.Identifier.Value == "statusmonitor" then
             local map = prefab.ConfigElement.GetChildElement("MiniMap")
@@ -240,7 +241,7 @@ if SERVER then
     Hook.Add("client.disconnected", "VoidTraitorPack.DetachableDevices", function(client)
         answered[client] = nil
     end)
-    return
+    return added
 end
 
 Hook.Add("roundStart", "VoidTraitorPack.DetachableDevices", function()
@@ -280,13 +281,16 @@ Hook.Patch("VoidTraitorPack.DetachableDevices.Tear", "Barotrauma.Items.Component
     end, Hook.HookMethodType.After)
 
 -- the interaction hint says why a device does not come off instead of offering the crowbar
-local texts = { crowbar = TextManager.ParseInputTypes(TextManager.Get("vt.detach.crowbar")) }
+local texts = {
+    crowbar = TextManager.ParseInputTypes(TextManager.Get("vt.detach.crowbar")),
+    scrap = TextManager.ParseInputTypes(TextManager.Get("vt.detach.scrap")),
+}
 for _, reason in ipairs({ "linked", "locked", "wires", "fuel", "outpost", "fixed" }) do
     texts[reason] = TextManager.Get("vt.detach." .. reason)
 end
 
 local function whyNot(item, holdable)
-    if holdable.CanBeDeattached() then return "crowbar" end
+    if holdable.CanBeDeattached() then return item.Prefab.AllowDeconstruct and "scrap" or "crowbar" end
     if gameAllowed then
         local reason, detail = blockedBy(item)
         if reason ~= "linked" then return reason, detail end
@@ -335,6 +339,7 @@ Hook.Patch("VoidTraitorPack.DetachableDevices.HintBlocked", "Barotrauma.Item", "
 
 -- nothing in the game tells how to hang what is carried; while the player aims, its own preview does
 local hangText = TextManager.ParseInputTypes(TextManager.Get("vt.detach.hang"))
+local hangOrScrapText = TextManager.ParseInputTypes(TextManager.Get("vt.detach.hangorscrap"))
 local hangBackground = Color.Black * 0.7
 
 Hook.Patch("VoidTraitorPack.DetachableDevices.Hang", "Barotrauma.CharacterHUD", "Draw", function(_, ptable)
@@ -345,8 +350,11 @@ Hook.Patch("VoidTraitorPack.DetachableDevices.Hang", "Barotrauma.CharacterHUD", 
     end
     local item = character.Inventory.GetItemInLimbSlot(InvSlotType.RightHand)
     if item == nil or added[item.Prefab.Identifier.Value] == nil and not item.HasTag("vt_frame") then return end
-    local font, line = GUI.Style.SmallFont, hangText.Value
+    local font = GUI.Style.SmallFont
+    local line = (item.Prefab.AllowDeconstruct and hangOrScrapText or hangText).Value
     local position = ptable["cam"].WorldToScreen(item.DrawPosition - Vector2(0, item.Rect.Height / 2 + 10))
     GUI.DrawString(ptable["spriteBatch"], Vector2(math.floor(position.X - font.MeasureString(line).X / 2),
         math.floor(position.Y)), line, Color.Cyan, hangBackground, 2, font)
 end, Hook.HookMethodType.After)
+
+return added

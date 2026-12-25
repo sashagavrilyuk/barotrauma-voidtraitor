@@ -14,8 +14,9 @@
   <entitydescription.vt_lamppack_lamp>Повесьте на стену — станет лампой.</entitydescription.vt_lamppack_lamp>
   <subcategory.vt_assembly>Сборка устройств (VoidTraitor)</subcategory.vt_assembly>
   <vt.assembly.assemble>Собрать</vt.assembly.assemble>
-  <vt.assembly.disassemble>Разобрать</vt.assembly.disassemble>
   <vt.assembly.needboard>Вложите плату</vt.assembly.needboard>
   <vt.assembly.need>Нужно: [parts]</vt.assembly.need>
   <vt.assembly.ready>Можно собирать отвёрткой</vt.assembly.ready>
+  <vt.assembly.notempty>Сначала освободите: [name]</vt.assembly.notempty>
+  <vt.assembly.vital>Не разбирается, только переносится: [name]</vt.assembly.vital>
 </infotexts>

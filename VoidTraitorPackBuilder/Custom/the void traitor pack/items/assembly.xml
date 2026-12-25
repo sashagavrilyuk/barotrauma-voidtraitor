@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Devices built from frames, as SS14's machine frames (Lua/extensions/device_assembly.lua). A frame holds a board and
-     the parts its device needs, and a screwdriver turns it into the device; the device's own window turns it back into
-     the frame with its board and parts. Boards are printed only by the circuit imprinter and, for engineering, by the
-     engineering techfab, as Goob Station's; frames, parts and lamp packs by the vanilla fabricator and that techfab.
-     The sprites are vanilla ones in other colours for now. -->
+     the parts its device needs, and a screwdriver turns it into the device; a deconstructor gives the board and the parts
+     back. Boards are printed only by the circuit imprinter and, for engineering, by the engineering techfab, as Goob
+     Station's; frames, parts and lamp packs by the vanilla fabricator and that techfab. The sprites are vanilla ones in
+     other colours for now. -->
 <Items>
   <!-- without the fabricator tag they list only the recipes that name them -->
   <Item identifier="vt_circuitimprinter" subcategory="vt_assembly" variantof="fabricator" tags="vt_circuitimprinter,donttakeitems,dontsellitems,largeswappabledevice">
